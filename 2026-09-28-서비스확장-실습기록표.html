@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 도구를 서비스로 발전시키기 · 실습 기록표 · G쌤의 AI 교실</title>
+<!-- 이 파일은 2026-12-08-worksheet-build.cjs가 2026-09-28-서비스확장-실습기록표.md에서 만듭니다. 직접 고치지 말고 md를 고친 뒤 다시 만드세요. -->
+<style>
+:root{--ink:#22352c;--green:#294e40;--soft:#eef3ec;--line:#cfdacf;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5ee;color:var(--ink);font:16px/1.7 "Pretendard","Malgun Gothic",system-ui,sans-serif}
+.bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--green);color:#fff}
+.bar p{margin:0;font-size:14px}
+.bar .tools{display:flex;gap:8px;flex-wrap:wrap}
+.bar button,.bar a{font:inherit;font-size:14px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;text-decoration:none}
+.bar button.primary{background:#fff;color:var(--green);font-weight:700}
+main{max-width:860px;margin:24px auto 60px;padding:36px 40px;background:var(--paper);border:1px solid var(--line);border-radius:18px}
+h1{font-size:28px;margin:0 0 8px;color:var(--green)}
+h2{font-size:20px;margin:32px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--soft)}
+p{margin:8px 0}
+code{background:var(--soft);padding:1px 6px;border-radius:6px;font-family:inherit;font-size:.92em}
+ul.checks{list-style:none;padding:0;margin:8px 0}
+li.item{padding:6px 0;border-bottom:1px dashed #e3e9e2}
+li.item::before{content:"·";margin-right:8px;color:#7d9486}
+label.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
+label.check input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--green)}
+label.choice{display:inline-flex;align-items:center;gap:4px;margin:2px 6px 2px 0;padding:1px 10px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:15px}
+label.choice input{accent-color:var(--green)}
+label.choice:has(input:checked){background:var(--soft);border-color:var(--green);font-weight:700}
+input.blank{font:inherit;border:0;border-bottom:1.5px solid #9fb3a6;background:#fbfcf8;min-width:180px;padding:0 6px;color:#0d4f8b}
+input.blank.wide{min-width:min(420px,100%)}
+input[type=date]{font:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:#0d4f8b}
+input:focus,textarea:focus{outline:2px solid #e0a43a;outline-offset:1px}
+.table-wrap{overflow-x:auto;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+td.fill{padding:0;background:#fbfcf8;min-width:90px}
+td.fill textarea{display:block;width:100%;min-height:38px;border:0;background:transparent;font:inherit;padding:6px 8px;resize:vertical;color:#0d4f8b}
+details.key{margin:20px 0;border:1px solid #e6cf9f;background:#fffaf0;border-radius:14px}
+details.key summary{cursor:pointer;padding:12px 16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700}
+details.key summary small{font-weight:400;color:#7a6331}
+details.key>div{padding:0 18px 12px}
+.note{font-size:14px;color:#526659}
+@media(max-width:640px){main{margin:0;padding:22px 18px;border-radius:0;border-left:0;border-right:0}input.blank{min-width:120px}}
+@media print{body{background:#fff}.bar,.no-print{display:none}main{margin:0;padding:0;border:0;max-width:none}details.key{display:none}
+ input.blank,input[type=date]{border:0;border-bottom:1px solid #777;background:none}td.fill textarea{resize:none}h2{break-after:avoid}table,li{break-inside:avoid}}
+</style></head>
+<body>
+<div class="bar"><p>적은 내용은 <strong>이 브라우저에만</strong> 저장됩니다. 학생 이름·연락처 같은 개인정보는 적지 마세요.</p>
+<div class="tools"><button class="primary" type="button" id="print">인쇄·PDF로 저장</button><button type="button" id="clear">적은 내용 지우기</button><a href="./2026-09-20-guide.html#/resources">실습 자료로 돌아가기</a></div></div>
+<main>
+<h1>내 도구를 서비스로 발전시키기 · 실습 기록표</h1>
+<p>작성 기준: 2026-09-28. 실제 학생 정보 대신 가상 수업과 1~4모둠 상태만 사용합니다.</p>
+<p>계정 이메일·비밀번호·토큰·DB 연결 문자열·비공개 키는 적지 않습니다.</p>
+<h2>1. 시작과 코드 기록</h2>
+<ul class="checks">
+<li class="item">원본 HTML 보관 위치: <input class="blank wide" data-k="f0" aria-label="적는 칸"></li>
+<li class="item">원본 수업 JSON 백업 위치: <input class="blank wide" data-k="f1" aria-label="적는 칸"></li>
+<li class="item">서비스 확장 실습 폴더: <input class="blank wide" data-k="f2" aria-label="적는 칸"></li>
+<li class="item">내 GitHub 실습 저장소 주소 / 공개 범위: <input class="blank wide" data-k="f3" aria-label="적는 칸"></li>
+<li class="item">첫 커밋 / 수정 후 커밋 설명: <input class="blank wide" data-k="f4" aria-label="적는 칸"></li>
+<li class="item">제외 자료와 .gitignore 확인: <input class="blank wide" data-k="f5" aria-label="적는 칸"></li>
+<li class="item">코드 push 확인 결과: <input class="blank wide" data-k="f6" aria-label="적는 칸"></li>
+<li class="item">브라우저 / 접속 주소 / 새로고침 유지 결과: <input class="blank wide" data-k="f7" aria-label="적는 칸"></li>
+<li class="item">다른 브라우저 비교 / 백업 취소 / 복원 결과: <input class="blank wide" data-k="f8" aria-label="적는 칸"></li>
+</ul>
+<h2>2. 내 컴퓨터에서 요청 연습</h2>
+<ul class="checks">
+<li class="item">Node.js 버전 / 설치한 패키지와 버전: <input class="blank wide" data-k="f9" aria-label="적는 칸"></li>
+<li class="item">설치·실행·종료 방법이 있는 README 위치: <input class="blank wide" data-k="f10" aria-label="적는 칸"></li>
+<li class="item">로컬 서버 주소 / /api/health 응답: <input class="blank wide" data-k="f11" aria-label="적는 칸"></li>
+<li class="item">로컬 dev가 127.0.0.1로만 실행되는지: <input class="blank wide" data-k="f12" aria-label="적는 칸"></li>
+<li class="item">임시 메모리의 추가 / 조회 / 수정 / 삭제 결과: <input class="blank wide" data-k="f13" aria-label="적는 칸"></li>
+<li class="item">빈 이름 / 잘못된 상태 / 없는 번호의 거부 결과: <input class="blank wide" data-k="f14" aria-label="적는 칸"></li>
+<li class="item">삭제 취소 전후 자료: <input class="blank wide" data-k="f15" aria-label="적는 칸"></li>
+<li class="item">재시작 후 자료 초기화 결과: <input class="blank wide" data-k="f16" aria-label="적는 칸"></li>
+</ul>
+<p>이 단계의 메모리 연습을 실제 DB 영구 저장으로 기록하지 않습니다.</p>
+<h2>3. 로그인과 서버 권한</h2>
+<p>실제 계정 이름 대신 소유자 A, 다른 계정 B로 적습니다.</p>
+<div class="table-wrap"><table><thead><tr><th>접근 대상</th><th>A 허용 결과</th><th>B 거부 결과</th><th>미로그인 거부 결과</th><th>미확인</th></tr></thead><tbody><tr><td>자기 보드 조회</td><td class="fill"><textarea rows="1" data-k="f17" aria-label="A 허용 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f18" aria-label="B 거부 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f19" aria-label="미로그인 거부 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f20" aria-label="미확인 적는 칸"></textarea></td></tr><tr><td>모둠 추가</td><td class="fill"><textarea rows="1" data-k="f21" aria-label="A 허용 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f22" aria-label="B 거부 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f23" aria-label="미로그인 거부 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f24" aria-label="미확인 적는 칸"></textarea></td></tr><tr><td>모둠 상태 수정</td><td class="fill"><textarea rows="1" data-k="f25" aria-label="A 허용 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f26" aria-label="B 거부 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f27" aria-label="미로그인 거부 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f28" aria-label="미확인 적는 칸"></textarea></td></tr><tr><td>연습 모둠 삭제</td><td class="fill"><textarea rows="1" data-k="f29" aria-label="A 허용 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f30" aria-label="B 거부 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f31" aria-label="미로그인 거부 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f32" aria-label="미확인 적는 칸"></textarea></td></tr><tr><td>변경 알림 연결</td><td class="fill"><textarea rows="1" data-k="f33" aria-label="A 허용 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f34" aria-label="B 거부 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f35" aria-label="미로그인 거부 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f36" aria-label="미확인 적는 칸"></textarea></td></tr></tbody></table></div>
+<ul class="checks">
+<li class="item">서버 ID 토큰 검증 결과: <input class="blank wide" data-k="f37" aria-label="적는 칸"></li>
+<li class="item">소유자는 서버가 검증한 계정에서 정하는지: <input class="blank wide" data-k="f38" aria-label="적는 칸"></li>
+<li class="item">보기 전용 자격의 직접 쓰기 요청 거부 결과: <input class="blank wide" data-k="f39" aria-label="적는 칸"></li>
+<li class="item">로그아웃·자격 만료 후 API·알림 종료 결과: <input class="blank wide" data-k="f40" aria-label="적는 칸"></li>
+<li class="item">운영 모드의 연습 인증 우회 제거 결과: <input class="blank wide" data-k="f41" aria-label="적는 칸"></li>
+<li class="item">인증 설정 누락 시 접근 거부 결과: <input class="blank wide" data-k="f42" aria-label="적는 칸"></li>
+</ul>
+<h2>4. Railway 배포와 실제 DB</h2>
+<ul class="checks">
+<li class="item">현재 요금·체험·결제 조건 확인일: <input class="blank wide" data-k="f43" aria-label="적는 칸"></li>
+<li class="item">본인이 정한 원화 예산: <input class="blank wide" data-k="f44" aria-label="적는 칸"></li>
+<li class="item">실제 청구 통화·환율·세금 확인 여부: <input class="blank wide" data-k="f45" aria-label="적는 칸"></li>
+<li class="item">비용 이메일 알림 / Compute Hard limit 설정 여부: <input class="blank wide" data-k="f46" aria-label="적는 칸"></li>
+<li class="item">한도에 도달해 앱이 중지되는 상황의 대응: <input class="blank wide" data-k="f47" aria-label="적는 칸"></li>
+<li class="item">앱 서비스 / DB 서비스 이름: <input class="blank wide" data-k="f48" aria-label="적는 칸"></li>
+<li class="item">공개 앱 주소 / 배포한 커밋: <input class="blank wide" data-k="f49" aria-label="적는 칸"></li>
+<li class="item">PC·휴대폰 상태 응답: <input class="blank wide" data-k="f50" aria-label="적는 칸"></li>
+<li class="item">환경변수 이름·역할·공개 여부를 적은 문서 위치: <input class="blank wide" data-k="f51" aria-label="적는 칸"></li>
+<li class="item">공개 호스트의 로그인 확인: <input class="blank wide" data-k="f52" aria-label="적는 칸"></li>
+<li class="item">DB의 비공개 연결과 마이그레이션 결과: <input class="blank wide" data-k="f53" aria-label="적는 칸"></li>
+<li class="item">실제 PostgreSQL의 추가 / 조회 / 수정 / 삭제 결과: <input class="blank wide" data-k="f54" aria-label="적는 칸"></li>
+<li class="item">같은 계정의 다른 기기 조회 결과: <input class="blank wide" data-k="f55" aria-label="적는 칸"></li>
+<li class="item">앱 서버만 재시작한 뒤 자료 유지 결과: <input class="blank wide" data-k="f56" aria-label="적는 칸"></li>
+<li class="item">DB 오류를 임시 메모리 성공으로 감추지 않는지: <input class="blank wide" data-k="f57" aria-label="적는 칸"></li>
+</ul>
+<p>브라우저 공개 설정과 서버 전용 비밀을 구분합니다. 비밀 값은 이 기록표에도 붙이지 않습니다.</p>
+<h2>5. 두 기기 자동 반영 (강사 동반 심화 · 사이트 미게시)</h2>
+<div class="table-wrap"><table><thead><tr><th>확인 항목</th><th>사용한 실제 기기</th><th>관찰한 결과</th><th>확인 / 미확인</th></tr></thead><tbody><tr><td>휴대폰 변경 → PC 새로고침 없이 반영</td><td class="fill"><textarea rows="1" data-k="f58" aria-label="사용한 실제 기기 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f59" aria-label="관찰한 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f60" aria-label="확인 / 미확인 적는 칸"></textarea></td></tr><tr><td>다른 보드·계정에는 알림 미전달</td><td class="fill"><textarea rows="1" data-k="f61" aria-label="사용한 실제 기기 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f62" aria-label="관찰한 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f63" aria-label="확인 / 미확인 적는 칸"></textarea></td></tr><tr><td>연결 끊김 시 미저장 표시</td><td class="fill"><textarea rows="1" data-k="f64" aria-label="사용한 실제 기기 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f65" aria-label="관찰한 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f66" aria-label="확인 / 미확인 적는 칸"></textarea></td></tr><tr><td>재연결 후 최신 DB 조회</td><td class="fill"><textarea rows="1" data-k="f67" aria-label="사용한 실제 기기 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f68" aria-label="관찰한 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f69" aria-label="확인 / 미확인 적는 칸"></textarea></td></tr><tr><td>오래된 동시 수정 409 거부</td><td class="fill"><textarea rows="1" data-k="f70" aria-label="사용한 실제 기기 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f71" aria-label="관찰한 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f72" aria-label="확인 / 미확인 적는 칸"></textarea></td></tr><tr><td>읽기 자격 만료 후 연결 종료</td><td class="fill"><textarea rows="1" data-k="f73" aria-label="사용한 실제 기기 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f74" aria-label="관찰한 결과 적는 칸"></textarea></td><td class="fill"><textarea rows="1" data-k="f75" aria-label="확인 / 미확인 적는 칸"></textarea></td></tr></tbody></table></div>
+<p>두 탭의 예비 확인, 프로그램 자동 검사, 실제 PC·휴대폰 확인을 구분합니다.</p>
+<h2>6. 운영·백업·실습 종료</h2>
+<ul class="checks">
+<li class="item">오류 발생 시각 / 단계 / 가린 문구: <input class="blank wide" data-k="f76" aria-label="적는 칸"></li>
+<li class="item">코드 복구 기준 커밋: <input class="blank wide" data-k="f77" aria-label="적는 칸"></li>
+<li class="item">DB·앱 내보내기 백업 위치 / 백업 대상 시점: <input class="blank wide" data-k="f78" aria-label="적는 칸"></li>
+<li class="item">별도 복원 환경 / 비용 확인: <input class="blank wide" data-k="f79" aria-label="적는 칸"></li>
+<li class="item">가상 복원 후 제목·모둠·상태·권한 대조: <input class="blank wide" data-k="f80" aria-label="적는 칸"></li>
+<li class="item">복원을 실행하지 못한 항목: <input class="blank wide" data-k="f81" aria-label="적는 칸"></li>
+<li class="item">남아 있는 앱·DB·보관 공간·백업과 비용: <input class="blank wide" data-k="f82" aria-label="적는 칸"></li>
+<li class="item">중지·삭제 대상과 영향 확인 / 실제 정리 결과: <input class="blank wide" data-k="f83" aria-label="적는 칸"></li>
+<li class="item">다음에 확인할 항목: <input class="blank wide" data-k="f84" aria-label="적는 칸"></li>
+</ul>
+<p>앱 서버 재시작과 DB 삭제는 다릅니다. 현재 자료를 보관하고 대상을 확인한 뒤 정리합니다.</p>
+<h2>완료 판단</h2>
+<p>코드 업로드 / 서버 공개 / 실제 DB 저장 / 접근 거부 / 실제 두 기기 동기화 / 백업 복원을 각각 판단합니다.</p>
+<p>계정·기기·결제 환경이 없어 실행하지 않은 단계는 <strong>미실습</strong>으로 적습니다.</p>
+<p class="note no-print">원본 텍스트 파일: <a href="./2026-09-28-%EC%84%9C%EB%B9%84%EC%8A%A4%ED%99%95%EC%9E%A5-%EC%8B%A4%EC%8A%B5%EA%B8%B0%EB%A1%9D%ED%91%9C.md" download="2026-09-28-서비스확장-실습기록표.md">2026-09-28-서비스확장-실습기록표.md 내려받기</a> (메모장·Word에서 열 수 있어요)</p>
+</main>
+<script>
+(()=>{const KEY="gssam-sheet:2026-09-28-서비스확장-실습기록표.md";let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const fields=[...document.querySelectorAll('[data-k]')];
+const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
+fields.forEach(f=>{const v=saved[f.dataset.k];if(v!==undefined){if(f.type==='checkbox')f.checked=v;else f.value=v;}
+ if(f.tagName==='TEXTAREA')grow(f);
+ f.addEventListener('input',()=>{saved[f.dataset.k]=f.type==='checkbox'?f.checked:f.value;if(f.tagName==='TEXTAREA')grow(f);try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}});
+ f.addEventListener('change',()=>f.dispatchEvent(new Event('input')));});
+document.getElementById('print').onclick=()=>print();
+document.getElementById('clear').onclick=()=>{if(!confirm('이 기록지에 적은 내용을 모두 지울까요? 되돌릴 수 없습니다.'))return;localStorage.removeItem(KEY);location.reload();};
+})();
+</script>
+</body></html>

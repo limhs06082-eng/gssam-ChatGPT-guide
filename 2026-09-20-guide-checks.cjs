@@ -727,6 +727,33 @@ test('Pages workflow copies every script, stylesheet and figure the page loads',
   for(const name of new Set(needed)) assert.ok(covered(name),name+' is copied to _site');
   for(const name of new Set(needed.filter(n=>n.endsWith('.js')))) assert.ok(wf.includes('node --check '+name),name+' is syntax-checked before deploy');
 });
+test('Practice worksheets open as fillable browser sheets built from the current text files', () => {
+  const {SHEETS,buildAll}=require('./2026-12-08-worksheet-build.cjs');
+  const wf=fs.readFileSync(path.join(__dirname,'.github/workflows/2026-09-20-pages.yml'),'utf8');
+  const copied=wf.split('\n').filter(l=>/^\s*cp /.test(l)).flatMap(l=>l.trim().split(/\s+/).slice(1,-1));
+  const app=setup();
+  app.route('#/resources');
+  const page=app.html();
+  for(const sheet of buildAll()){
+    assert.equal(fs.readFileSync(path.join(__dirname,sheet.file),'utf8'),sheet.html,sheet.file+' is rebuilt after its md changed (run node 2026-12-08-worksheet-build.cjs)');
+    assert.ok(copied.includes(sheet.file),'Workflow publishes '+sheet.file);
+    assert.ok(page.includes('href="./'+encodeURIComponent(sheet.file)+'"'),'Resource page opens '+sheet.file);
+    assert.ok(/data-k="f0"/.test(sheet.html)&&/localStorage/.test(sheet.html)&&/개인정보/.test(sheet.html),sheet.file+' has fields, local saving and a privacy note');
+    assert.doesNotMatch(sheet.html,/(?:src|href)="https?:/,sheet.file+' loads nothing from outside');
+  }
+  assert.equal(SHEETS.length,8);
+  const review=fs.readFileSync(path.join(__dirname,'2026-09-21-Work-결과검토표.html'),'utf8');
+  assert.ok(review.indexOf('<details class="key"')<review.indexOf('75,000원'),'answer key stays folded until the learner opens it');
+  const csv=fs.readFileSync(path.join(__dirname,'2026-09-21-탐구준비물-비교자료.csv'),'utf8').replace(/^﻿/,'').trim().split(/\r?\n/).map(l=>l.split(','));
+  assert.ok(csv.every(r=>r.length===csv[0].length),'CSV rows have the same number of columns');
+  assert.deepEqual(csv.slice(1).map(r=>[r[1],r[2],r[3]]),[['12000','6','3000'],['11000','6',''],['12500','6','0']],'CSV keeps the numbers the compare lesson calculates');
+  const plan=fs.readFileSync(path.join(__dirname,'2026-09-20-공개수업-계획.txt'),'utf8');
+  const memo=fs.readFileSync(path.join(__dirname,'2026-09-20-공개수업-메모.txt'),'utf8');
+  const draft=fs.readFileSync(path.join(__dirname,'2026-09-21-공개수업-검토용초안.txt'),'utf8');
+  for(const fact of ['2026-10-16','10:00~10:40','3학년 각 교실','5분 전','무음','정하지 않은 사항']) assert.ok(plan.includes(fact),'plan keeps '+fact);
+  for(const fact of ['09:40','09:50','주차','참가 신청','사진 촬영','A4 한 쪽']) assert.ok(memo.includes(fact),'memo keeps '+fact);
+  for(const trap of ['09:50~10:40','09:40','모든 참석자에게 제공','필요 없으며','자유롭게 하실 수']) assert.ok(draft.includes(trap),'draft keeps the planted error '+trap);
+});
 (async () => {
   let failed=0;
   for (const [name,fn] of tests) {

@@ -242,7 +242,7 @@ window.GUIDE_SERVICE={
   {id:'login-not-permission',question:'로그인했으면 모든 수업을 바꿀 수 있나요?',answer:'로그인은 사용자의 신원을 확인하는 단계예요. 다른 사람의 수업 접근과 읽기 전용 화면의 수정은 서버 권한으로 거부해야 합니다. 버튼을 숨긴 결과와 직접 API 요청 거부를 따로 확인하세요.',tags:'로그인 인증 권한 보안 401 403'}
  ].map(f=>({...f,group:'Codex 서비스 확장'})),
  resources:[
-  {group:'service',title:'서비스 확장 실습 기록표',description:'코드 저장·임시 연습·실제 DB·두 기기 동기화·비용·복원을 따로 기록합니다.',file:'2026-09-28-서비스확장-실습기록표.md',meta:'Markdown · 가상 자료 실습'},
+  {group:'service',title:'서비스 확장 실습 기록표',description:'코드 저장·임시 연습·실제 DB·두 기기 동기화·비용·복원을 따로 기록합니다.',file:'2026-09-28-서비스확장-실습기록표.md',meta:'브라우저 기록지 · 가상 자료 실습',sheet:true},
   {group:'service',title:'서비스 확장 강사 안내',description:'단계별 준비물·중단 지점·성공 조건과 계정 없는 수강생의 학습 범위를 안내합니다.',file:'2026-09-28-서비스확장-강사안내.md',meta:'Markdown · 연수 진행과 최종 점검'}
  ]
 };

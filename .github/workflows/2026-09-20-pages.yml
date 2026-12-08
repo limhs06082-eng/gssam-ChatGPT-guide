@@ -39,6 +39,7 @@ jobs:
           node --check 2026-11-30-updates.js
           node --check 2026-12-08-updates.js
           node --check 2026-12-08-research-update.js
+          node --check 2026-12-08-worksheet-build.cjs
           node 2026-09-28-service-checks.cjs
           node 2026-09-20-guide-checks.cjs
           node 2026-09-20-board-checks.cjs
@@ -69,6 +70,8 @@ jobs:
           cp 2026-09-20-classroom-board.html _site/
           cp 2026-09-20-공개수업-계획.txt 2026-09-20-공개수업-메모.txt _site/
           cp 2026-09-20-실습-체크리스트.md 2026-09-20-보드-연습백업.json _site/
+          cp 2026-09-22-채팅활용-기록표.html 2026-09-21-Work-결과검토표.html 2026-09-22-Work-작업설계표.html 2026-09-20-실습-체크리스트.html _site/
+          cp 2026-09-21-Codex-준비점검표.html 2026-09-21-Codex-실습기록표.html 2026-09-21-Codex-수정복원기록표.html 2026-09-28-서비스확장-실습기록표.html _site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
