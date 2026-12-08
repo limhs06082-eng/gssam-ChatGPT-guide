@@ -39,6 +39,7 @@ jobs:
           node --check 2026-11-30-updates.js
           node --check 2026-12-08-updates.js
           node --check 2026-12-08-research-update.js
+          node --check 2026-12-08-examples.js
           node --check 2026-12-08-worksheet-build.cjs
           node 2026-09-28-service-checks.cjs
           node 2026-09-20-guide-checks.cjs
@@ -55,7 +56,8 @@ jobs:
           cp 2026-09-20-guide.html 2026-09-20-guide.css 2026-09-20-guide.js _site/
           cp 2026-09-28-service-lessons.js 2026-09-28-service.css _site/
           cp 2026-11-07-feature-additions.js _site/
-          cp 2026-11-23-codex-additions.js 2026-11-30-updates.js 2026-12-08-updates.js 2026-12-08-research-update.js _site/
+          cp 2026-11-23-codex-additions.js 2026-11-30-updates.js 2026-12-08-updates.js 2026-12-08-research-update.js 2026-12-08-examples.js _site/
+          cp 2026-12-08-예시-*.html 2026-12-08-예시-*.webp _site/
           cp 2026-12-08-그림-*.webp _site/
           cp 2026-09-28-서비스확장-실습기록표.md 2026-09-28-서비스확장-강사안내.md _site/
           cp 2026-09-20-lessons.js 2026-09-20-screen-guides.js 2026-09-20-screen-guides.css _site/

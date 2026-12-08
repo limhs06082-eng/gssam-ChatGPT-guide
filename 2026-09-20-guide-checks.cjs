@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const KEY = 'gssam-guide-progress-v1';
-const files = ['2026-09-20-lessons.js', '2026-09-20-foundations.js', '2026-09-21-chat-practice.js', '2026-09-22-chat-completion.js', '2026-09-21-work-practice.js', '2026-09-22-work-completion.js', '2026-09-21-codex-practice.js', '2026-09-21-codex-basics.js', '2026-09-21-codex-maintenance.js', '2026-09-28-service-lessons.js', '2026-11-07-feature-additions.js', '2026-11-23-codex-additions.js', '2026-11-30-updates.js', '2026-12-08-updates.js', '2026-12-08-research-update.js', '2026-09-20-guide.js'];
+const files = ['2026-09-20-lessons.js', '2026-09-20-foundations.js', '2026-09-21-chat-practice.js', '2026-09-22-chat-completion.js', '2026-09-21-work-practice.js', '2026-09-22-work-completion.js', '2026-09-21-codex-practice.js', '2026-09-21-codex-basics.js', '2026-09-21-codex-maintenance.js', '2026-09-28-service-lessons.js', '2026-11-07-feature-additions.js', '2026-11-23-codex-additions.js', '2026-11-30-updates.js', '2026-12-08-updates.js', '2026-12-08-research-update.js', '2026-12-08-examples.js', '2026-09-20-guide.js'];
 const sources = files.map(file => fs.readFileSync(path.join(__dirname, file), 'utf8'));
 // Single learning order: preparation lessons precede the practice that needs them. Home, map, sidebar and prev/next must all follow it.
 const ORDER = {start:['choose','setup','prompt','privacy'], chat:['chat','followup','files','clues','images','imagegen','search','projects','teaching'], work:['environment','brief','work','redirect','compare','documents','review','reuse','dots'], codex:['workspace','folders','run','codex','plan','modify','changes','debug','backup','publish'], service:['savebackup','git','github','repository','gitpush','localdata','datatransfer','server','apilocal','database','dbdesign','crud','login','permissions','railway','envvars','postgres','operations']};
@@ -753,6 +753,34 @@ test('Practice worksheets open as fillable browser sheets built from the current
   for(const fact of ['2026-10-16','10:00~10:40','3학년 각 교실','5분 전','무음','정하지 않은 사항']) assert.ok(plan.includes(fact),'plan keeps '+fact);
   for(const fact of ['09:40','09:50','주차','참가 신청','사진 촬영','A4 한 쪽']) assert.ok(memo.includes(fact),'memo keeps '+fact);
   for(const trap of ['09:50~10:40','09:40','모든 참석자에게 제공','필요 없으며','자유롭게 하실 수']) assert.ok(draft.includes(trap),'draft keeps the planted error '+trap);
+});
+test('Codex showcase: six working examples open from home, each with its file, screenshot and the exact prompt', () => {
+  const app=setup();
+  assert.ok(app.html().includes('href="#/examples"'),'Home links to the Codex examples');
+  const ex=app.win.GUIDE_EXAMPLES;
+  assert.equal(ex.length,6);
+  assert.ok(app.lessons.workspace.steps[0].links.some(l=>l.url==='#/examples'),'Codex course start links to the examples');
+  const wf=fs.readFileSync(path.join(__dirname,'.github/workflows/2026-09-20-pages.yml'),'utf8');
+  const copied=wf.split('\n').filter(l=>/^\s*cp /.test(l)).flatMap(l=>l.trim().split(/\s+/).slice(1,-1));
+  const covered=name=>copied.some(c=>new RegExp('^'+c.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*')+'$').test(name));
+  app.route('#/examples');
+  const page=app.html();
+  assert.equal((page.match(/class="example-card"/g)||[]).length,6);
+  assert.doesNotMatch(page,/undefined|이 페이지는 찾을 수 없어요/);
+  const unesc=t=>t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
+  ex.forEach((e,i)=>{
+    for(const k of ['id','title','subject','wow','point','prompt','file','image','alt']) assert.ok(e[k]&&e[k].length,e.id+' has '+k);
+    assert.ok(e.alt.length>=20,e.id+' screenshot has a real description');
+    for(const f of [e.file,e.image]){ assert.ok(fs.existsSync(path.join(__dirname,f)),f+' exists'); assert.ok(covered(f),f+' is copied to _site'); }
+    const html=fs.readFileSync(path.join(__dirname,e.file),'utf8');
+    assert.match(html,/^<!doctype html>/i,e.file+' is a full page');
+    assert.doesNotMatch(html,/(?:src|href)=["']https?:|fetch\(|XMLHttpRequest|sendBeacon/,e.file+' loads and sends nothing outside');
+    assert.ok(page.includes('href="./'+encodeURIComponent(e.file)+'"')&&page.includes('src="./'+encodeURIComponent(e.image)+'"'),e.id+' card opens its file and shows its screenshot');
+    const box=page.match(new RegExp('data-copy="example:'+i+'"[\\s\\S]*?<pre>([\\s\\S]*?)</pre>'));
+    assert.ok(box,e.id+' has a copy button');
+    assert.equal(unesc(box[1]),e.prompt,e.id+' copy button shows the same prompt it copies');
+  });
+  assert.ok(app.search('자리 바꾸기').includes('#/examples'),'Search finds the examples');
 });
 (async () => {
   let failed=0;

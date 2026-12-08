@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+  <meta name="color-scheme" content="dark">
+  <title>소음 신호등</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+      background: #101820;
+      color: #f6f4e9;
+      --muted: #bec9cf;
+      --line: #3b4d59;
+      --green: #72efac;
+      --yellow: #ffd366;
+      --red: #ff8187;
+      --signal: #aebdc8;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 0; background: radial-gradient(ellipse at 50% 0%, #253843, transparent 60%); }
+    body[data-signal="green"] { --signal: var(--green); }
+    body[data-signal="yellow"] { --signal: var(--yellow); }
+    body[data-signal="red"] { --signal: var(--red); }
+
+    main { width: min(100% - 2.5rem, 70rem); margin: auto; padding: clamp(1.25rem, 4vh, 3rem) 0; }
+    h1, h2, p { margin: 0; }
+    header, .meter-heading, .threshold-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    header { margin-bottom: clamp(1rem, 2.5vh, 1.65rem); flex-wrap: wrap; }
+    h1 { font-size: clamp(2.35rem, 5.4vw, 4.2rem); letter-spacing: -.07em; line-height: 1.12; }
+    .privacy { margin-top: .55rem; color: var(--muted); font-size: clamp(.9rem, 1.5vw, 1.12rem); }
+    button {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: .8rem;
+      background: #e1f8eb;
+      color: #132b23;
+      padding: .7em 1.05em;
+      font: inherit;
+      font-size: clamp(1.1rem, 2vw, 1.4rem);
+      font-weight: 800;
+      min-width: 7.8rem;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] { background: #233942; border-color: #6a8188; color: #f6f4e9; }
+    button:disabled { opacity: .7; cursor: wait; }
+    :focus-visible { outline: .2rem solid #f6f4e9; outline-offset: .25rem; }
+
+    .stage {
+      text-align: center;
+      padding: clamp(1rem, 3.6vh, 2.2rem) 1rem clamp(.9rem, 2.8vh, 1.7rem);
+      background: radial-gradient(circle, #42535b 1px, transparent 1.15px) center / 22px 22px, #19252e;
+      border: 1px solid var(--line);
+      border-radius: 1.35rem;
+    }
+    .traffic-light {
+      display: inline-grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: center;
+      gap: clamp(.5rem, 2.4vw, 1.8rem);
+      width: min(100%, 34rem);
+      padding: clamp(.55rem, 2vw, 1.25rem);
+      background: #0b131a;
+      border: 1px solid #576a76;
+      border-radius: 1.6rem;
+      box-shadow: inset 0 0 0 4px #202d36, 0 9px 20px #0a1218aa;
+    }
+    .lamp {
+      display: block;
+      justify-self: center;
+      width: min(100%, 8.75rem, max(4.6rem, 18vh));
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1px solid #52636d;
+      background: radial-gradient(circle at 50% 38%, #35454d, #23323b 66%, #18232a);
+      box-shadow: inset 0 0 0 .35rem #101b22;
+    }
+    [data-signal="green"] .lamp.green,
+    [data-signal="yellow"] .lamp.yellow,
+    [data-signal="red"] .lamp.red {
+      background: radial-gradient(circle at 48% 35%, #fff9 0%, transparent 62%), var(--signal);
+      border-color: var(--signal);
+      box-shadow: inset 0 0 0 .32rem #10222b30, 0 0 1.5rem color-mix(in srgb, var(--signal) 60%, transparent);
+    }
+    #signal-state {
+      margin: .65rem auto 0;
+      color: var(--signal);
+      font-size: clamp(1.55rem, 4.2vw, 3rem);
+      line-height: 1.22;
+      font-weight: 850;
+      letter-spacing: -.045em;
+    }
+    #signal-state[data-error="true"] { color: #ffb5b8; font-size: clamp(1.05rem, 2.5vw, 1.55rem); }
+
+    .timers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin: .9rem 0;
+      background: #1b2933;
+      border: 1px solid var(--line);
+      border-radius: 1.2rem;
+      text-align: center;
+    }
+    .timers > div { padding: clamp(.5rem, 1.9vh, 1rem) .4rem; }
+    .timers > div + div { border-left: 1px solid var(--line); }
+    .timers h2, .meter-heading h2, .threshold-heading { font-size: clamp(.95rem, 2.25vw, 1.3rem); font-weight: 700; }
+    .timers h2 { color: var(--muted); }
+    .time {
+      display: block;
+      line-height: 1.06;
+      font-size: clamp(1.8rem, min(6.3vw, 8.8vh), 5.1rem);
+      font-weight: 850;
+      letter-spacing: -.07em;
+      font-variant-numeric: tabular-nums;
+      margin-top: .15em;
+    }
+    #quiet-time { color: var(--green); }
+
+    .controls {
+      padding: clamp(.75rem, 2.15vh, 1.25rem) clamp(.85rem, 2.8vw, 1.7rem);
+      border: 1px solid var(--line);
+      border-radius: 1.2rem;
+      background: #1b2933;
+    }
+    #level-number { color: var(--signal); font-variant-numeric: tabular-nums; font-size: 1.35rem; font-weight: 800; }
+    .meter-wrap { position: relative; margin: .45rem 0 .85rem; }
+    #level-meter {
+      --yellow-at: 52%;
+      --red-at: 72%;
+      position: relative;
+      height: 1rem;
+      border-radius: .35rem;
+      overflow: hidden;
+      background: linear-gradient(to right, #254b42 var(--yellow-at), #53482e var(--yellow-at) var(--red-at), #56363e var(--red-at));
+    }
+    #level-fill { width: 0%; height: 100%; background: var(--signal); }
+    .meter-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: #f6f4e9a0; pointer-events: none; }
+    #yellow-mark { left: var(--yellow-at); }
+    #red-mark { left: var(--red-at); }
+
+    .thresholds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem 2rem; }
+    .threshold { display: block; min-width: 0; }
+    .threshold.yellow { color: var(--yellow); }
+    .threshold.red { color: var(--red); }
+    .threshold input { width: 100%; height: 1.65rem; margin: .2rem 0 0; accent-color: currentColor; cursor: pointer; }
+    .threshold output { font-variant-numeric: tabular-nums; }
+    .note { color: var(--muted); font-size: clamp(.83rem, 1.6vw, 1rem); margin-top: .3rem; }
+
+    @media (min-width: 35rem) and (max-height: 800px) {
+      main { padding-block: 1rem; }
+      header { margin-bottom: .9rem; }
+      h1 { font-size: clamp(2.35rem, 5vw, 3.25rem); }
+      .stage { padding-block: 1rem; }
+      .traffic-light { padding: .85rem; }
+      .lamp { width: min(100%, 7rem, 17vh); }
+      #signal-state { font-size: clamp(1.55rem, 3.5vw, 2.2rem); }
+      .timers { margin-block: .7rem; }
+      .timers > div { padding-block: .6rem; }
+      .time { font-size: clamp(1.8rem, 5.5vw, 3.55rem); }
+      .controls { padding-block: .8rem; }
+    }
+
+    @media (max-width: 34rem) {
+      main { width: calc(100% - 1.5rem); }
+      .thresholds { grid-template-columns: 1fr; }
+      .traffic-light { border-radius: 1.1rem; }
+    }
+  </style>
+</head>
+<body data-signal="idle">
+  <main>
+    <header>
+      <div>
+        <h1>소음 신호등</h1>
+        <p class="privacy">소리 크기만 측정합니다. 소리를 녹음하거나 저장하지 않습니다.</p>
+      </div>
+      <button id="toggle" type="button" aria-pressed="false">시작</button>
+    </header>
+
+    <section class="stage" aria-label="소음 신호등 상태">
+      <div class="traffic-light" aria-hidden="true">
+        <span class="lamp green"></span>
+        <span class="lamp yellow"></span>
+        <span class="lamp red"></span>
+      </div>
+      <p id="signal-state" role="status">측정 대기</p>
+    </section>
+
+    <section class="timers" aria-label="조용한 시간 기록">
+      <div>
+        <h2 id="quiet-label">조용한 시간</h2>
+        <span class="time" id="quiet-time" role="timer" aria-labelledby="quiet-label">00:00</span>
+      </div>
+      <div>
+        <h2 id="record-label">오늘 최고 기록</h2>
+        <span class="time" id="record-time" role="timer" aria-labelledby="record-label">00:00</span>
+      </div>
+    </section>
+
+    <section class="controls" aria-labelledby="level-label">
+      <div class="meter-heading">
+        <h2 id="level-label">지금 소리 크기</h2>
+        <span id="level-number" aria-hidden="true">— / 100</span>
+      </div>
+      <div class="meter-wrap">
+        <div id="level-meter" role="meter" aria-labelledby="level-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="측정 대기">
+          <div id="level-fill" aria-hidden="true"></div>
+          <span class="meter-mark" id="yellow-mark" aria-hidden="true"></span>
+          <span class="meter-mark" id="red-mark" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="thresholds">
+        <div class="threshold yellow">
+          <div class="threshold-heading">
+            <label for="yellow-limit">노랑 기준</label>
+            <output id="yellow-value" for="yellow-limit" aria-live="off">52</output>
+          </div>
+          <input id="yellow-limit" type="range" min="1" max="99" value="52">
+        </div>
+        <div class="threshold red">
+          <div class="threshold-heading">
+            <label for="red-limit">빨강 기준</label>
+            <output id="red-value" for="red-limit" aria-live="off">72</output>
+          </div>
+          <input id="red-limit" type="range" min="2" max="100" value="72">
+        </div>
+      </div>
+      <p class="note">마이크에 들어온 소리를 약 1초 평균으로 표시합니다. 숫자는 상대적인 크기입니다.</p>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const toggle = document.getElementById("toggle");
+    const signalState = document.getElementById("signal-state");
+    const quietTime = document.getElementById("quiet-time");
+    const recordTime = document.getElementById("record-time");
+    const levelNumber = document.getElementById("level-number");
+    const levelMeter = document.getElementById("level-meter");
+    const levelFill = document.getElementById("level-fill");
+    const yellowLimit = document.getElementById("yellow-limit");
+    const redLimit = document.getElementById("red-limit");
+    const yellowValue = document.getElementById("yellow-value");
+    const redValue = document.getElementById("red-value");
+    const recordKey = "classroom-noise-light.daily-best";
+    const averageWindow = 1000;
+    const sampleInterval = 50;
+    const maximumSampleGap = 350;
+    const signalLabels = {
+      green: "초록 · 조용해요",
+      yellow: "노랑 · 조금 시끄러워요",
+      red: "빨강 · 많이 시끄러워요"
+    };
+
+    let session = null;
+    let phase = "idle";
+    let lastSignal = null;
+    let quietMs = 0;
+    let recordDay = localDay();
+    let bestSeconds = readRecord(recordDay);
+
+    function localDay() {
+      const now = new Date();
+      return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map(part => String(part).padStart(2, "0"))
+        .join("-");
+    }
+
+    function readRecord(day) {
+      try {
+        const record = JSON.parse(localStorage.getItem(recordKey));
+        if (record?.day === day && Number.isSafeInteger(record.seconds) && record.seconds >= 0) {
+          return record.seconds;
+        }
+      } catch {
+        // Keep the current page usable when local storage is unavailable.
+      }
+      return 0;
+    }
+
+    function updateDay() {
+      const day = localDay();
+      if (day === recordDay) return;
+      recordDay = day;
+      bestSeconds = readRecord(day);
+      quietMs = 0;
+      lastSignal = null;
+    }
+
+    function formatTime(seconds) {
+      const minutes = Math.floor(seconds / 60);
+      const remainder = seconds % 60;
+      return [minutes, remainder].map(part => String(part).padStart(2, "0")).join(":");
+    }
+
+    function setText(element, text) {
+      if (element.textContent !== text) element.textContent = text;
+    }
+
+    function renderTimes() {
+      const seconds = Math.floor(quietMs / 1000);
+      if (seconds > bestSeconds) {
+        bestSeconds = Math.max(seconds, readRecord(recordDay));
+        try {
+          localStorage.setItem(recordKey, JSON.stringify({ day: recordDay, seconds: bestSeconds }));
+        } catch {
+          // The highest time remains visible for this page session.
+        }
+      }
+      setText(quietTime, formatTime(seconds));
+      setText(recordTime, formatTime(bestSeconds));
+    }
+
+    function showSignal(signal, message, error = false) {
+      document.body.dataset.signal = signal;
+      signalState.dataset.error = String(error);
+      setText(signalState, message);
+    }
+
+    function showLevel(level) {
+      setText(levelNumber, level === null ? "— / 100" : level + " / 100");
+      levelFill.style.width = (level ?? 0) + "%";
+      levelMeter.setAttribute("aria-valuenow", String(level ?? 0));
+      if (level === null) {
+        levelMeter.setAttribute("aria-valuetext", "측정 대기");
+      } else {
+        levelMeter.removeAttribute("aria-valuetext");
+      }
+    }
+
+    function updateThresholds() {
+      const yellow = yellowLimit.valueAsNumber;
+      const red = redLimit.valueAsNumber;
+      yellowLimit.max = String(red - 1);
+      redLimit.min = String(yellow + 1);
+      yellowValue.value = String(yellow);
+      redValue.value = String(red);
+      levelMeter.style.setProperty("--yellow-at", yellow + "%");
+      levelMeter.style.setProperty("--red-at", red + "%");
+    }
+
+    function samplePower(active) {
+      active.analyser.getFloatTimeDomainData(active.buffer);
+      let sum = 0;
+      for (const amplitude of active.buffer) sum += amplitude * amplitude;
+      active.buffer.fill(0);
+      return sum / active.buffer.length;
+    }
+
+    function updateMeasurement(active) {
+      const now = performance.now();
+      updateDay();
+      const elapsed = now - active.lastSample;
+      active.lastSample = now;
+      if (elapsed > maximumSampleGap || active.track.muted || active.context.state !== "running") {
+        active.samples.length = 0;
+        active.startedAt = now;
+        lastSignal = null;
+        showSignal("idle", active.track.muted ? "마이크 입력 대기" : "소리 크기 확인 중");
+        showLevel(null);
+        renderTimes();
+        if (active.track.muted || active.context.state !== "running") return;
+      }
+
+      active.samples.push({ time: now, power: samplePower(active) });
+      while (active.samples[0].time < now - averageWindow) active.samples.shift();
+      if (now - active.startedAt < averageWindow) return;
+
+      const meanPower = active.samples.reduce((sum, sample) => sum + sample.power, 0) / active.samples.length;
+      const relativeLevel = (10 * Math.log10(meanPower) + 65) * 2;
+      const level = Math.round(Math.max(0, Math.min(100, relativeLevel)));
+      const red = redLimit.valueAsNumber;
+      const yellow = yellowLimit.valueAsNumber;
+      let signal = "green";
+      if (level >= red) signal = "red";
+      else if (level >= yellow) signal = "yellow";
+
+      if (signal === "red") quietMs = 0;
+      if (signal === "green" && lastSignal === "green") quietMs += elapsed;
+      if (lastSignal !== signal) showSignal(signal, signalLabels[signal]);
+      lastSignal = signal;
+      showLevel(level);
+      renderTimes();
+    }
+
+    function setPhase(nextPhase) {
+      phase = nextPhase;
+      toggle.disabled = phase === "starting";
+      toggle.setAttribute("aria-pressed", String(phase === "running"));
+      const labels = { idle: "시작", starting: "연결 중", running: "정지" };
+      setText(toggle, labels[phase]);
+    }
+
+    function stopMeasurement(message = "측정 대기", error = false) {
+      const active = session;
+      session = null;
+      if (active) {
+        clearInterval(active.interval);
+        active.source?.disconnect();
+        active.analyser?.disconnect();
+        active.track?.removeEventListener("ended", microphoneEnded);
+        active.stream?.getTracks().forEach(track => track.stop());
+        if (active.context && active.context.state !== "closed") {
+          active.context.close().catch(() => {});
+        }
+      }
+      lastSignal = null;
+      quietMs = 0;
+      updateDay();
+      renderTimes();
+      setPhase("idle");
+      showSignal("idle", message, error);
+      showLevel(null);
+    }
+
+    function microphoneEnded() {
+      stopMeasurement("마이크 연결이 끊겼어요. 연결을 확인하고 다시 시작해 주세요.", true);
+    }
+
+    function microphoneError(error) {
+      switch (error.name) {
+        case "NotAllowedError":
+        case "SecurityError":
+          return "마이크 권한이 필요해요. 브라우저 설정에서 허용한 뒤 다시 시작해 주세요.";
+        case "NotFoundError":
+          return "마이크를 찾을 수 없어요. 연결을 확인해 주세요.";
+        case "NotReadableError":
+          return "마이크를 열 수 없어요. 기기 설정이나 마이크를 사용 중인 앱을 확인해 주세요.";
+        default:
+          return "마이크를 시작할 수 없어요. 브라우저나 기기 설정을 확인해 주세요.";
+      }
+    }
+
+    async function startMeasurement() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!navigator.mediaDevices?.getUserMedia || !AudioContext) {
+        stopMeasurement("이 환경에서는 마이크를 사용할 수 없어요. Chrome 또는 Edge에서 파일을 열어 주세요.", true);
+        return;
+      }
+
+      setPhase("starting");
+      showSignal("idle", "마이크 연결 중");
+      const active = { samples: [] };
+      session = active;
+
+      try {
+        active.context = new AudioContext();
+        await active.context.resume();
+        if (session !== active) return;
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+          video: false
+        });
+        if (session !== active) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+
+        active.stream = stream;
+        active.track = stream.getAudioTracks()[0];
+        if (!active.track || active.track.readyState === "ended") {
+          microphoneEnded();
+          return;
+        }
+        active.track.addEventListener("ended", microphoneEnded);
+        active.source = active.context.createMediaStreamSource(stream);
+        active.analyser = active.context.createAnalyser();
+        active.analyser.fftSize = 2048;
+        active.buffer = new Float32Array(active.analyser.fftSize);
+        active.source.connect(active.analyser);
+        active.startedAt = performance.now();
+        active.lastSample = active.startedAt;
+        setPhase("running");
+        showSignal("idle", "소리 크기 확인 중");
+        active.interval = setInterval(() => updateMeasurement(active), sampleInterval);
+      } catch (error) {
+        if (session === active) stopMeasurement(microphoneError(error), true);
+      }
+    }
+
+    toggle.addEventListener("click", () => {
+      if (phase === "running") stopMeasurement();
+      else if (phase === "idle") startMeasurement();
+    });
+    yellowLimit.addEventListener("input", updateThresholds);
+    redLimit.addEventListener("input", updateThresholds);
+    window.addEventListener("storage", event => {
+      if (event.key !== recordKey) return;
+      updateDay();
+      bestSeconds = Math.max(bestSeconds, readRecord(recordDay));
+      renderTimes();
+    });
+    window.addEventListener("pagehide", () => stopMeasurement());
+    setInterval(() => {
+      updateDay();
+      renderTimes();
+    }, 1000);
+    updateThresholds();
+    renderTimes();
+  </script>
+</body>
+</html>

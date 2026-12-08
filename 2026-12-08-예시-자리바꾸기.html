@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>우리 반 자리 바꾸기</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f6ef;
+      --white: #fffef9;
+      --ink: #1d342d;
+      --muted: #53665d;
+      --line: #d9ded3;
+      --green: #265b46;
+      --green-dark: #194634;
+      --mint: #e7f0e8;
+      --yellow: #fbebba;
+      --danger: #912e23;
+      font: 16px/1.55 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    h1, h2, h3, p { margin: 0; }
+    button, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .55; }
+    :focus-visible { outline: 3px solid #8a5c13; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+
+    .shell { max-width: 1320px; margin: auto; padding: 32px clamp(16px, 4vw, 60px) 26px; }
+    .page-head { display: flex; align-items: center; gap: 15px; margin-bottom: 23px; }
+    .logo { display: grid; grid-template-columns: repeat(2, 7px); grid-auto-rows: 8px; place-content: center; gap: 4px; width: 45px; height: 45px; flex: none; background: var(--green); border-radius: 13px; transform: rotate(-5deg); }
+    .logo i { border-radius: 2px; background: #f4df9e; }
+    .logo i:nth-child(even) { background: #d2e8d6; }
+    h1 { font-size: clamp(1.35rem, 3vw, 2rem); line-height: 1.24; letter-spacing: -.075em; }
+    h2 { font-size: 1.15rem; letter-spacing: -.04em; }
+    h3 { font-size: .92rem; letter-spacing: -.03em; }
+    .layout { display: grid; grid-template-columns: minmax(270px, 320px) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .panel { background: var(--white); border: 1px solid var(--line); border-radius: 19px; box-shadow: 0 2px 0 #1d342d05; min-width: 0; }
+    .settings { padding: 19px; }
+    .field { margin-top: 15px; }
+    .field + .field { border-top: 1px solid var(--line); padding-top: 15px; }
+    .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .field-head label { font-weight: 700; font-size: .92rem; }
+    .hint { font-size: .78rem; color: var(--muted); margin: 3px 0 8px; }
+    .count { font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--green-dark); background: var(--mint); border-radius: 7px; padding: 2px 8px; white-space: nowrap; }
+    .count.invalid { color: var(--danger); background: #fbece7; }
+    textarea, select { background: #fafaf4; border: 1px solid var(--line); border-radius: 8px; }
+    textarea { display: block; width: 100%; min-height: 86px; height: 116px; padding: 8px 11px; resize: vertical; font-size: .88rem; line-height: 1.55; }
+    .front-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; max-height: 129px; overflow: auto; scrollbar-width: thin; padding: 3px; margin: -3px; }
+    .front-list:empty::before { content: '이름을 입력하면 선택할 수 있어요.'; grid-column: 1 / -1; color: var(--muted); font-size: .78rem; }
+    .front-list label { display: flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; padding: 4px 6px; background: #f5f6ef; border-radius: 6px; font-size: .78rem; overflow-wrap: anywhere; }
+    .front-list label:has(:checked) { background: var(--yellow); }
+    .front-list input { margin: 0; flex: none; accent-color: var(--green); }
+    .pair-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 5px; }
+    select { min-width: 0; width: 100%; padding: 5px 3px; font-size: .78rem; }
+    .pairs { display: grid; gap: 5px; padding: 0; margin: 8px 0 0; list-style: none; }
+    .pairs:empty { margin: 0; }
+    .pairs li { display: flex; justify-content: space-between; align-items: center; gap: 5px; padding: 3px 4px 3px 8px; background: #f5f6ef; border-radius: 7px; font-size: .8rem; overflow-wrap: anywhere; }
+    .remove { flex: none; }
+
+    .button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; background: var(--white); font-size: .82rem; font-weight: 700; white-space: nowrap; }
+    .button:not(:disabled):hover { background: var(--mint); border-color: #8da99a; }
+    .button.small { padding: 4px 8px; font-size: .75rem; }
+    .button.primary { color: #fff; background: var(--green); border-color: var(--green); padding-inline: 16px; }
+    .button.primary:not(:disabled):hover { background: var(--green-dark); }
+    .board { padding: clamp(12px, 2.3vw, 25px); }
+    .board-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; }
+    .actions { display: flex; align-items: center; gap: 7px; }
+    .classroom { border: 1px solid #d2dfd3; border-radius: 13px; margin-top: 14px; background-color: #eff4ed; background-image: radial-gradient(#cedbce 0.8px, transparent 0.8px); background-size: 16px 16px; padding: clamp(10px, 2.6vw, 30px); }
+    .teacher { display: flex; align-items: center; justify-content: center; width: min(40%, 176px); min-width: 72px; min-height: 35px; margin: 0 auto 17px; background: var(--green); color: #fff; border-radius: 7px 7px 13px 13px; border-bottom: 3px solid var(--green-dark); font-size: .83rem; font-weight: 700; letter-spacing: .12em; }
+    .seating { display: grid; gap: clamp(9px, 1.4vw, 16px); }
+    .seat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 2vw, 23px); min-width: 0; }
+    .front-caption { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-bottom: -2px; color: var(--green-dark); font-weight: 700; font-size: .71rem; }
+    .front-caption::before, .front-caption::after { content: ''; flex: 1; border-top: 1px dashed #91ab98; }
+    .desk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 4px; border: 1px solid #c6d6c8; background: #dfe9df; border-radius: 10px; min-width: 0; }
+    .seat, .flight-card { border: 1px solid #d0ddd1; background: var(--white); border-radius: 6px; color: var(--ink); }
+    .seat { position: relative; min-width: 0; min-height: clamp(47px, 6vw, 68px); display: grid; align-content: center; justify-items: center; gap: 2px; padding: 10px 2px 4px; touch-action: none; user-select: none; }
+    .seat[data-filled="true"] { cursor: grab; box-shadow: 0 2px 0 #c8d8cb; }
+    .seat:disabled { opacity: 1; }
+    .seat-no { color: #53665d; font-size: .65rem; line-height: 1; font-variant-numeric: tabular-nums; }
+    .seat-name { max-width: 100%; font-size: clamp(.72rem, 1.2vw, 1.02rem); font-weight: 750; letter-spacing: -.055em; overflow-wrap: anywhere; line-height: 1.32; }
+    .seat[data-filled="false"] .seat-name { color: #68796f; font-weight: 400; }
+    .seat[data-front="true"] { background: var(--yellow); border-color: #d1ad53; }
+    .seat[aria-pressed="true"], .seat.drop-target { outline: 2px solid var(--green); outline-offset: 1px; z-index: 1; }
+    .seat.departing .seat-name { opacity: .14; }
+    .seat.arriving .seat-name { visibility: hidden; }
+    .flight-card { position: fixed; z-index: 4; display: flex; align-items: center; justify-content: center; padding: 3px; box-shadow: 0 5px 12px #1d342d33; pointer-events: none; text-align: center; }
+    .board-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 15px; margin-top: 10px; }
+    .board-foot .hint { margin: 0; }
+    .legend { display: inline-flex; align-items: center; gap: 5px; font-size: .75rem; color: var(--muted); }
+    .legend::before { content: ''; width: 11px; height: 11px; background: var(--yellow); border: 1px solid #c59e43; border-radius: 3px; }
+    .status { font-size: .84rem; margin-top: 12px; padding: 8px 10px; color: var(--green-dark); background: var(--mint); border-radius: 8px; overflow-wrap: anywhere; }
+    .status.error { background: #fbece7; color: var(--danger); }
+    .privacy { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 16px; color: var(--muted); font-size: .77rem; }
+    .privacy p { flex: 1 1 260px; }
+    #storage-note { flex-basis: 100%; color: var(--danger); }
+    dialog { width: min(410px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 15px; color: var(--ink); padding: 19px; background: var(--white); }
+    dialog::backdrop { background: #132a22a8; }
+    dialog p { margin: 8px 0 14px; font-size: .9rem; }
+    dialog .actions { justify-content: flex-end; }
+    .print-title { display: none; }
+
+    @media (max-width: 800px) {
+      .layout { grid-template-columns: 1fr; }
+      .board { grid-row: 1; }
+      .settings { grid-row: 2; }
+      .front-list { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) { .logo { transform: none; } }
+    @page { size: A4 landscape; margin: 14mm; }
+    @media print {
+      body, .panel, .classroom, .desk, .seat { background: #fff !important; color: #000; box-shadow: none !important; }
+      .shell, .board { max-width: none; margin: 0; padding: 0; border: 0; }
+      .layout { display: block; }
+      .page-head, .settings, .board-head, .board-foot, .status, .privacy, dialog, .flight-card { display: none !important; }
+      .print-title { display: block; text-align: center; margin: 0 0 5mm; font-size: 17pt; }
+      .classroom { border: 1px solid #777; padding: 6mm 9mm; margin: 0; break-inside: avoid; }
+      .teacher { color: #000; background: #fff; border: 1px solid #444; }
+      .seat-row { gap: 6mm; }
+      .desk { border: 1px solid #444; }
+      .seat, .seat[data-front="true"] { border: 1px solid #aaa; min-height: 17mm; outline: 0 !important; }
+      .seat-name { font-size: 12pt; visibility: visible !important; opacity: 1 !important; }
+      .seat-no, .front-caption { color: #333; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="page-head">
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <h1>우리 반 자리 바꾸기</h1>
+    </header>
+    <main class="layout">
+      <section class="panel settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">이름과 조건</h2>
+        <div class="field">
+          <div class="field-head"><label for="roster">이름 목록</label><output class="count" id="roster-count" for="roster"></output></div>
+          <p class="hint" id="roster-hint">한 줄에 한 명씩 입력하세요. 이름이 같으면 번호를 붙여 주세요.</p>
+          <textarea id="roster" rows="5" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" aria-describedby="roster-hint"></textarea>
+        </div>
+        <div class="field">
+          <div class="field-head"><h3 id="front-title">앞자리에 앉을 학생</h3><output class="count" id="front-count"></output></div>
+          <p class="hint" id="front-hint">체크하면 교탁 바로 앞 첫 줄에 배정해요.</p>
+          <div class="front-list" id="front-list" role="group" aria-labelledby="front-title" aria-describedby="front-hint"></div>
+        </div>
+        <div class="field">
+          <h3>짝이 되면 안 되는 학생</h3>
+          <p class="hint">두 명을 고르고 ‘추가’를 누르세요.</p>
+          <div class="pair-editor">
+            <select id="pair-first" aria-label="짝 제한 첫 번째 학생"></select>
+            <select id="pair-second" aria-label="짝 제한 두 번째 학생"></select>
+            <button class="button small" id="add-pair" type="button">추가</button>
+          </div>
+          <ul class="pairs" id="pairs" aria-label="등록한 짝 제한"></ul>
+          <p id="pair-message" class="hint" role="status" hidden></p>
+        </div>
+      </section>
+
+      <section class="panel board" aria-labelledby="board-title">
+        <div class="board-head">
+          <h2 id="board-title">교실 자리표</h2>
+          <div class="actions">
+            <button class="button" id="print" type="button">인쇄</button>
+            <button class="button primary" id="shuffle" type="button"><span aria-hidden="true">⤨</span> 섞기</button>
+          </div>
+        </div>
+        <h2 class="print-title">우리 반 자리표</h2>
+        <div class="classroom" id="classroom">
+          <div class="teacher">교탁</div>
+          <div class="seating" id="seating" role="group" aria-label="24자리" aria-describedby="swap-help"></div>
+        </div>
+        <div class="board-foot">
+          <p class="hint" id="swap-help">카드를 끌거나 두 자리를 차례로 눌러 맞바꿀 수 있어요.</p>
+          <span class="legend">앞자리 지정</span>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+      </section>
+    </main>
+    <footer class="privacy">
+      <p>이름은 이 브라우저에만 저장되며 어디에도 전송되지 않습니다.</p>
+      <button class="button small" id="clear" type="button">저장 지우기</button>
+      <p id="storage-note" role="status" hidden></p>
+    </footer>
+  </div>
+
+  <dialog id="clear-dialog" aria-labelledby="clear-title">
+    <h2 id="clear-title">저장한 내용을 지울까요?</h2>
+    <p>이 브라우저에 저장한 이름, 조건, 자리 배치를 지워요.</p>
+    <div class="actions">
+      <button class="button" id="cancel-clear" type="button" autofocus>취소</button>
+      <button class="button primary" id="confirm-clear" type="button">지우기</button>
+    </div>
+  </dialog>
+
+  <script>
+    'use strict';
+
+    const ROWS = 4;
+    const DESKS_PER_ROW = 3;
+    const FRONT_SEATS = DESKS_PER_ROW * 2;
+    const TOTAL_SEATS = ROWS * FRONT_SEATS;
+    const STORAGE_KEY = 'classroom-seat-shuffle.v1';
+    const EXAMPLE_NAMES = [
+      '김하늘', '박서준', '이유나', '최지호', '정다은', '한도윤',
+      '오시우', '강아린', '임유진', '조하람', '윤서우', '신민재',
+      '장나율', '백은호', '문채원', '류지안', '황로아', '안재이',
+      '노이든', '서가온', '배소미', '남우진', '고수아', '권해솔'
+    ];
+
+    function randomOrder(items) {
+      const result = [...items];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    function edgeKey(first, second) {
+      return JSON.stringify(first < second ? [first, second] : [second, first]);
+    }
+
+    function countBits(bits) {
+      let count = 0;
+      while (bits) {
+        bits &= bits - 1;
+        count++;
+      }
+      return count;
+    }
+
+    function findArrangement(names, front, forbidden) {
+      const students = randomOrder(names);
+      const all = (1 << students.length) - 1;
+      const frontMask = students.reduce((mask, name, index) => mask | (front.has(name) ? 1 << index : 0), 0);
+      const partners = students.map((name, index) => students.reduce((mask, other, otherIndex) => (
+        index === otherIndex || forbidden.has(edgeKey(name, other)) ? mask : mask | (1 << otherIndex)
+      ), 0));
+      const desks = [];
+      const exhausted = new Set();
+
+      // Each pair containing a front-only student uses one of the three front desks.
+      function search(remaining, blanks, frontDesks) {
+        if (!remaining) return true;
+        if (countBits(remaining & frontMask) > frontDesks * 2) return false;
+        const state = (remaining * (TOTAL_SEATS + 1) + blanks) * (DESKS_PER_ROW + 1) + frontDesks;
+        if (exhausted.has(state)) return false;
+
+        let chosen;
+        let options;
+        let mayUseBlank;
+        let smallest = Infinity;
+        for (let pool = remaining; pool; pool &= pool - 1) {
+          const bit = pool & -pool;
+          const needsFront = Boolean(bit & frontMask);
+          let allowed = partners[31 - Math.clz32(bit)] & remaining;
+          if (frontDesks === 0) allowed = needsFront ? 0 : allowed & ~frontMask;
+          const blankAllowed = blanks > 0 && (!needsFront || frontDesks > 0);
+          const choices = countBits(allowed) + Number(blankAllowed);
+          if (choices < smallest) {
+            chosen = bit;
+            options = allowed;
+            mayUseBlank = blankAllowed;
+            smallest = choices;
+          }
+          if (smallest === 0) break;
+        }
+
+        const candidates = [];
+        for (let pool = options; pool; pool &= pool - 1) candidates.push(pool & -pool);
+        if (mayUseBlank) candidates.push(0);
+        for (const partner of randomOrder(candidates)) {
+          const usesFront = Boolean((chosen | partner) & frontMask);
+          if (search(remaining ^ chosen ^ partner, blanks - Number(!partner), frontDesks - Number(usesFront))) {
+            desks.push([students[31 - Math.clz32(chosen)], partner ? students[31 - Math.clz32(partner)] : null]);
+            return true;
+          }
+        }
+        exhausted.add(state);
+        return false;
+      }
+
+      if (!search(all, TOTAL_SEATS - students.length, DESKS_PER_ROW)) return null;
+      while (desks.length < TOTAL_SEATS / 2) desks.push([null, null]);
+      const frontDesks = [];
+      const otherDesks = [];
+      for (const desk of randomOrder(desks)) {
+        const row = desk.some(name => front.has(name)) ? frontDesks : otherDesks;
+        row.push(randomOrder(desk));
+      }
+      return [...randomOrder([...frontDesks, ...otherDesks.splice(0, DESKS_PER_ROW - frontDesks.length)]), ...otherDesks].flat();
+    }
+
+    const $ = id => document.getElementById(id);
+    const roster = $('roster');
+    const seating = $('seating');
+    const status = $('status');
+    const firstSelect = $('pair-first');
+    const secondSelect = $('pair-second');
+    const seatButtons = [];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let front = new Set();
+    let pairs = [];
+    let arrangement = [...EXAMPLE_NAMES];
+    let selected = null;
+    let moving = false;
+    let gesture = null;
+    let suppressClick = false;
+    let storageWarning = false;
+
+    function readStorage() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && typeof saved.roster === 'string') return saved;
+      } catch {
+        storageWarning = true;
+      }
+      return null;
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ roster: roster.value, front: [...front], pairs, arrangement }));
+      } catch {
+        storageWarning = true;
+        showStorageWarning();
+      }
+    }
+
+    function showStorageWarning() {
+      $('storage-note').hidden = !storageWarning;
+      $('storage-note').textContent = storageWarning ? '이 브라우저의 저장소를 사용할 수 없어요. 페이지를 닫으면 입력 내용이 사라질 수 있어요.' : '';
+    }
+
+    function enteredNames() {
+      return roster.value.split(/\r?\n/).map(line => line.trim().normalize()).filter(Boolean);
+    }
+
+    function rosterState() {
+      const entered = enteredNames();
+      const names = [...new Set(entered)];
+      let message = '';
+      if (!entered.length) message = '이름을 한 명 이상 입력해 주세요.';
+      else if (entered.length > TOTAL_SEATS) message = '자리는 24개예요. 이름을 24명 이하로 입력해 주세요.';
+      else if (names.length !== entered.length) message = '같은 이름이 있어요. 뒤에 번호를 붙여 서로 다른 이름으로 입력해 주세요.';
+      return { names, message, count: entered.length };
+    }
+
+    function sameRoster(board, names) {
+      if (!Array.isArray(board) || board.length !== TOTAL_SEATS) return false;
+      const occupied = board.filter(name => name !== null);
+      return occupied.length === names.length && new Set(occupied).size === names.length && names.every(name => occupied.includes(name));
+    }
+
+    function cleanRules(names) {
+      const known = new Set(names);
+      front = new Set([...front].filter(name => known.has(name)));
+      const seen = new Set();
+      pairs = pairs.filter(pair => {
+        if (!Array.isArray(pair) || pair.length !== 2) return false;
+        const [first, second] = pair;
+        if (first === second || !known.has(first) || !known.has(second)) return false;
+        const key = edgeKey(first, second);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function layoutError(board) {
+      for (const name of front) {
+        if (!board.slice(0, FRONT_SEATS).includes(name)) return `${name} 학생은 첫 줄에 앉아야 해요.`;
+      }
+      const blocked = new Set(pairs.map(([first, second]) => edgeKey(first, second)));
+      for (let i = 0; i < TOTAL_SEATS; i += 2) {
+        if (board[i] && board[i + 1] && blocked.has(edgeKey(board[i], board[i + 1]))) {
+          return `${board[i]} 학생과 ${board[i + 1]} 학생은 짝이 될 수 없어요.`;
+        }
+      }
+      return '';
+    }
+
+    function announce(message, error = false) {
+      status.hidden = !message;
+      status.classList.toggle('error', error);
+      status.textContent = message;
+    }
+
+    function showPairMessage(message) {
+      const note = $('pair-message');
+      note.hidden = !message;
+      note.textContent = message;
+    }
+
+    function buildSeats() {
+      for (let row = 0; row < ROWS; row++) {
+        const line = document.createElement('div');
+        line.className = 'seat-row';
+        line.setAttribute('role', 'group');
+        line.setAttribute('aria-label', `${row + 1}번째 줄`);
+        if (row === 0) {
+          const caption = document.createElement('div');
+          caption.className = 'front-caption';
+          caption.textContent = '첫 줄';
+          line.append(caption);
+        }
+        for (let desk = 0; desk < DESKS_PER_ROW; desk++) {
+          const pair = document.createElement('div');
+          pair.className = 'desk';
+          for (let side = 0; side < 2; side++) {
+            const index = seatButtons.length;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'seat';
+            button.dataset.seat = index;
+            const number = document.createElement('span');
+            number.className = 'seat-no';
+            number.textContent = String(index + 1).padStart(2, '0');
+            const name = document.createElement('span');
+            name.className = 'seat-name';
+            button.append(number, name);
+            pair.append(button);
+            seatButtons.push(button);
+          }
+          line.append(pair);
+        }
+        seating.append(line);
+      }
+    }
+
+    function renderSeats() {
+      const { names, message } = rosterState();
+      const available = !message && sameRoster(arrangement, names);
+      seatButtons.forEach((button, index) => {
+        const name = available ? arrangement[index] : null;
+        button.dataset.filled = Boolean(name);
+        button.dataset.front = Boolean(name && front.has(name));
+        button.lastElementChild.textContent = name || '빈자리';
+        button.setAttribute('aria-label', `${index + 1}번 자리, ${name || '빈자리'}${name && front.has(name) ? ', 앞자리 지정' : ''}`);
+        button.setAttribute('aria-pressed', selected === index);
+        button.disabled = !available;
+      });
+      $('print').disabled = moving || !available || Boolean(layoutError(arrangement));
+    }
+
+    function updateFrontCount(names = rosterState().names) {
+      const count = names.filter(name => front.has(name)).length;
+      $('front-count').textContent = `${count} / ${FRONT_SEATS}`;
+      $('front-count').classList.toggle('invalid', count > FRONT_SEATS);
+    }
+
+    function renderPairs() {
+      const entries = pairs.map(([first, second], index) => {
+        const item = document.createElement('li');
+        const names = document.createElement('span');
+        names.textContent = `${first} · ${second}`;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'button small remove';
+        remove.dataset.remove = index;
+        remove.textContent = '삭제';
+        remove.setAttribute('aria-label', `${first}, ${second} 짝 제한 삭제`);
+        item.append(names, remove);
+        return item;
+      });
+      $('pairs').replaceChildren(...entries);
+      $('pairs').querySelectorAll('button').forEach(button => { button.disabled = moving; });
+    }
+
+    function renderRules({ names, count, message }) {
+      $('roster-count').textContent = `${count} / ${TOTAL_SEATS}`;
+      $('roster-count').classList.toggle('invalid', Boolean(count && message));
+      roster.setAttribute('aria-invalid', Boolean(count && message));
+      const list = names.slice(0, TOTAL_SEATS);
+      $('front-list').replaceChildren(...list.map(name => {
+        const label = document.createElement('label');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = name;
+        checkbox.checked = front.has(name);
+        checkbox.disabled = Boolean(message);
+        const text = document.createElement('span');
+        text.textContent = name;
+        label.append(checkbox, text);
+        return label;
+      }));
+      [firstSelect, secondSelect].forEach(select => {
+        const previous = select.value;
+        select.replaceChildren(new Option('학생 선택', ''), ...list.map(name => new Option(name, name)));
+        if (list.includes(previous)) select.value = previous;
+        select.disabled = Boolean(message) || list.length < 2;
+      });
+      $('add-pair').disabled = firstSelect.disabled;
+      updateFrontCount(names);
+      renderPairs();
+    }
+
+    function ruleChanged() {
+      selected = null;
+      renderSeats();
+      const error = front.size > FRONT_SEATS ? '앞자리로 지정한 학생이 6명을 넘어요.' : arrangement && layoutError(arrangement);
+      announce(error ? `${error} 조건을 확인한 뒤 섞기를 눌러 주세요.` : '조건을 반영했어요.', Boolean(error));
+      save();
+    }
+
+    function setMoving(value) {
+      moving = value;
+      roster.readOnly = value;
+      const ruleInputs = document.querySelectorAll('#front-list input, .pair-editor select, #add-pair, #pairs button');
+      const { message, count } = rosterState();
+      for (const input of ruleInputs) {
+        input.disabled = value || Boolean(message) || (input.closest('.pair-editor') && count < 2);
+      }
+      $('shuffle').disabled = value;
+      $('clear').disabled = value;
+      seating.setAttribute('aria-busy', value);
+      renderSeats();
+    }
+
+    function makeFloatingCard(name, rect) {
+      const card = document.createElement('div');
+      card.className = 'flight-card seat-name';
+      card.setAttribute('aria-hidden', 'true');
+      card.textContent = name;
+      Object.assign(card.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+      document.body.append(card);
+      return card;
+    }
+
+    async function flyToSeats(old, next) {
+      if (reducedMotion.matches || typeof Element.prototype.animate !== 'function') return;
+      const targets = seatButtons.map(button => button.getBoundingClientRect());
+      const oldIndices = new Map(old?.map((name, index) => [name, index]));
+      const area = $('classroom').getBoundingClientRect();
+      const centerX = area.left + area.width / 2;
+      const centerY = area.top + Math.min(area.height * .44, 135);
+      await Promise.all(next.map(async (name, index) => {
+        if (!name) return;
+        const target = targets[index];
+        const destination = seatButtons[index];
+        destination.classList.add('arriving');
+        const card = makeFloatingCard(name, target);
+        const origin = targets[oldIndices.get(name)];
+        const fromX = (origin ? origin.left : centerX - target.width / 2) - target.left;
+        const fromY = (origin ? origin.top : area.top + 12) - target.top;
+        const direction = index % 2 ? 1 : -1;
+        const liftX = centerX - target.left - target.width / 2 + direction * (20 + Math.random() * area.width * .19);
+        const liftY = centerY - target.top - 36 + Math.random() * 65;
+        const flight = card.animate([
+          { transform: `translate(${fromX}px, ${fromY}px) scale(.92)`, opacity: .75 },
+          { transform: `translate(${liftX}px, ${liftY}px) rotate(${direction * 12}deg) scale(1.04)`, opacity: 1, offset: .43 },
+          { transform: 'translate(0, 0) rotate(0) scale(1)', opacity: 1 }
+        ], { duration: 640 + Math.random() * 200, easing: 'cubic-bezier(.3,.05,.24,1)', fill: 'both' });
+        try { await flight.finished; } catch { /* A cancelled animation still reveals the seat. */ }
+        card.remove();
+        destination.classList.remove('arriving');
+      }));
+    }
+
+    async function shuffleSeats() {
+      if (moving) return;
+      cancelGesture();
+      const { names, message } = rosterState();
+      if (message) return announce(message, true);
+      if (front.size > FRONT_SEATS) return announce('첫 줄에는 6자리만 있어요. 앞자리 체크를 줄여 주세요.', true);
+      const blocked = new Set(pairs.map(([first, second]) => edgeKey(first, second)));
+      const next = findArrangement(names, front, blocked);
+      if (!next) return announce('현재 앞자리와 짝 제한을 모두 지키는 배치가 없어요. 조건을 줄인 뒤 다시 섞어 주세요.', true);
+      const previous = sameRoster(arrangement, names) ? arrangement : null;
+      selected = null;
+      arrangement = next;
+      setMoving(true);
+      announce('자리를 섞고 있어요.');
+      save();
+      try {
+        await flyToSeats(previous, next);
+      } finally {
+        setMoving(false);
+        announce(`${names.length}명의 자리 배치를 완료했어요.`);
+        $('shuffle').focus({ preventScroll: true });
+      }
+    }
+
+    function swapSeats(from, to) {
+      selected = null;
+      const next = [...arrangement];
+      [next[from], next[to]] = [next[to], next[from]];
+      const error = layoutError(next);
+      if (error) {
+        renderSeats();
+        return announce(`자리를 바꿀 수 없어요. ${error}`, true);
+      }
+      arrangement = next;
+      renderSeats();
+      save();
+      announce(`${from + 1}번과 ${to + 1}번 자리를 바꿨어요.`);
+    }
+
+    function activateSeat(index) {
+      if (moving || !arrangement) return;
+      if (selected !== null && selected !== index) return swapSeats(selected, index);
+      if (selected === index) {
+        selected = null;
+        announce('자리 선택을 취소했어요.');
+      } else if (arrangement[index]) {
+        selected = index;
+        announce(`${index + 1}번 자리를 선택했어요. 맞바꿀 자리를 눌러 주세요.`);
+      }
+      renderSeats();
+    }
+
+    function handlePointerMove(event) {
+      if (!gesture || gesture.id !== event.pointerId) return;
+      if (!gesture.ghost) {
+        if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 7) return;
+        const button = seatButtons[gesture.from];
+        const rect = button.getBoundingClientRect();
+        gesture.ghost = makeFloatingCard(arrangement[gesture.from], rect);
+        gesture.dx = gesture.x - rect.left;
+        gesture.dy = gesture.y - rect.top;
+        button.classList.add('departing');
+        selected = null;
+        renderSeats();
+      }
+      gesture.ghost.style.left = `${event.clientX - gesture.dx}px`;
+      gesture.ghost.style.top = `${event.clientY - gesture.dy}px`;
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-seat]');
+      if (gesture.target !== target) {
+        gesture.target?.classList.remove('drop-target');
+        target?.classList.add('drop-target');
+        gesture.target = target;
+      }
+    }
+
+    function endGesture(event) {
+      if (!gesture || gesture.id !== event.pointerId) return;
+      const { from, ghost } = gesture;
+      const target = event.type === 'pointerup' ? document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-seat]') : null;
+      cancelGesture();
+      if (!ghost) return;
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 0);
+      if (target && Number(target.dataset.seat) !== from && arrangement && !moving) swapSeats(from, Number(target.dataset.seat));
+    }
+
+    function cancelGesture() {
+      if (!gesture) return;
+      const { id, from, target, ghost } = gesture;
+      gesture = null;
+      ghost?.remove();
+      target?.classList.remove('drop-target');
+      seatButtons[from].classList.remove('departing');
+      if (seating.hasPointerCapture(id)) seating.releasePointerCapture(id);
+    }
+
+    roster.addEventListener('input', () => {
+      const state = rosterState();
+      selected = null;
+      cancelGesture();
+      renderRules(state);
+      renderSeats();
+      showPairMessage('');
+      const hasLayout = !state.message && sameRoster(arrangement, state.names);
+      const error = state.message || (hasLayout ? layoutError(arrangement) : '');
+      announce(error || (hasLayout ? '' : '이름을 입력했어요. 섞기를 눌러 자리를 배정하세요.'), Boolean(error));
+      save();
+    });
+
+    roster.addEventListener('blur', () => {
+      const state = rosterState();
+      if (state.message) return;
+      if (!sameRoster(arrangement, state.names)) arrangement = null;
+      const pairCount = pairs.length;
+      cleanRules(state.names);
+      updateFrontCount(state.names);
+      if (pairs.length !== pairCount) renderPairs();
+      save();
+    });
+
+    $('front-list').addEventListener('change', event => {
+      if (event.target.checked) front.add(event.target.value);
+      else front.delete(event.target.value);
+      updateFrontCount();
+      ruleChanged();
+    });
+
+    $('add-pair').addEventListener('click', () => {
+      const first = firstSelect.value;
+      const second = secondSelect.value;
+      if (!first || !second || first === second) return showPairMessage('서로 다른 학생 두 명을 골라 주세요.');
+      if (pairs.some(pair => edgeKey(...pair) === edgeKey(first, second))) return showPairMessage('이미 등록한 짝 제한이에요.');
+      pairs.push([first, second]);
+      firstSelect.value = '';
+      secondSelect.value = '';
+      showPairMessage('');
+      renderPairs();
+      ruleChanged();
+      firstSelect.focus();
+    });
+
+    $('pairs').addEventListener('click', event => {
+      const remove = event.target.closest('[data-remove]');
+      if (!remove) return;
+      pairs.splice(Number(remove.dataset.remove), 1);
+      showPairMessage('');
+      renderPairs();
+      ruleChanged();
+      firstSelect.focus();
+    });
+
+    seating.addEventListener('click', event => {
+      const button = event.target.closest('[data-seat]');
+      if (button && !suppressClick) activateSeat(Number(button.dataset.seat));
+    });
+    seating.addEventListener('pointerdown', event => {
+      const button = event.target.closest('[data-seat]');
+      const from = Number(button?.dataset.seat);
+      if (moving || gesture || button?.disabled || event.button !== 0 || !event.isPrimary || !arrangement?.[from]) return;
+      gesture = { id: event.pointerId, from, x: event.clientX, y: event.clientY, ghost: null, target: null };
+    });
+    window.addEventListener('pointermove', event => {
+      handlePointerMove(event);
+      if (gesture?.ghost && gesture.id === event.pointerId && !seating.hasPointerCapture(gesture.id)) seating.setPointerCapture(gesture.id);
+    });
+    window.addEventListener('pointerup', endGesture);
+    window.addEventListener('pointercancel', endGesture);
+    window.addEventListener('blur', cancelGesture);
+    seating.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || selected === null) return;
+      selected = null;
+      renderSeats();
+      announce('자리 선택을 취소했어요.');
+    });
+
+    $('shuffle').addEventListener('click', shuffleSeats);
+    $('print').addEventListener('click', () => {
+      if (!$('print').disabled) window.print();
+    });
+    $('clear').addEventListener('click', () => $('clear-dialog').showModal());
+    $('cancel-clear').addEventListener('click', () => $('clear-dialog').close());
+    $('confirm-clear').addEventListener('click', () => {
+      let deleted = true;
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        deleted = false;
+        storageWarning = true;
+        showStorageWarning();
+      }
+      roster.value = '';
+      arrangement = null;
+      front.clear();
+      pairs = [];
+      selected = null;
+      cancelGesture();
+      renderRules(rosterState());
+      renderSeats();
+      showPairMessage('');
+      $('clear-dialog').close();
+      announce(deleted ? '저장한 내용을 지웠어요.' : '화면을 비웠어요. 브라우저 저장소에 접근할 수 없어 삭제를 확인하지 못했어요.', !deleted);
+      roster.focus();
+    });
+
+    const saved = readStorage();
+    roster.value = saved ? saved.roster : EXAMPLE_NAMES.join('\n');
+    const initial = rosterState();
+    if (saved) {
+      front = new Set(Array.isArray(saved.front) ? saved.front : []);
+      pairs = Array.isArray(saved.pairs) ? saved.pairs : [];
+      arrangement = !initial.message && sameRoster(saved.arrangement, initial.names) ? saved.arrangement : null;
+    }
+    if (!initial.message) cleanRules(initial.names);
+    buildSeats();
+    renderRules(initial);
+    renderSeats();
+    showStorageWarning();
+    const initialError = initial.count ? initial.message || (arrangement && layoutError(arrangement)) : '';
+    if (initialError) announce(initialError, true);
+  </script>
+</body>
+</html>

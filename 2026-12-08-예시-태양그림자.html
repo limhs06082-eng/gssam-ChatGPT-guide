@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>태양 고도와 그림자 길이</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f5f4ed;
+    --card: #fffefa;
+    --ink: #203e34;
+    --muted: #52695e;
+    --line: #dce3d9;
+    --green: #246550;
+    --gold: #aa5219;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    font-synthesis: none;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
+  main { width: min(1176px, calc(100% - 48px)); margin: 0 auto; padding: 38px 0 60px; }
+  h1, h2, h3, p, figure { margin: 0; }
+  h1 { font-size: clamp(1.95rem, 4.4vw, 3.25rem); letter-spacing: -.07em; line-height: 1.14; margin: 7px 0 9px; word-break: keep-all; }
+  .mast { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 23px; }
+  .subject { display: flex; align-items: center; gap: 9px; color: var(--green); font-size: .82rem; font-weight: 800; }
+  .subject::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #fac36b; outline: 3px solid #f7e7c5; margin-left: 3px; }
+  .intro, .context, .hint { color: var(--muted); }
+  .intro { font-size: .95rem; word-break: keep-all; }
+  .context { font-size: .8rem; white-space: nowrap; padding-bottom: 3px; }
+
+  .lab { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(280px, 1fr); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 19px; box-shadow: 0 3px 12px #30473408; min-width: 0; }
+  .scene { overflow: hidden; display: grid; grid-template-rows: 1fr auto; }
+  .landscape { position: relative; min-height: 355px; background: #d2e5df; }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .scene-time, .scene-note { position: absolute; color: #24443a; background: #fffef2ea; border: 1px solid #ffffffb0; border-radius: 9px; padding: 5px 10px; }
+  .scene-time { top: 13px; left: 13px; font-size: .82rem; font-weight: 800; }
+  .scene-note { top: 23%; left: 50%; transform: translateX(-50%); max-width: calc(100% - 28px); text-align: center; font-size: .86rem; width: max-content; }
+  .scene figcaption { display: flex; flex-wrap: wrap; gap: 2px 14px; justify-content: space-between; padding: 10px 15px; font-size: .76rem; color: var(--muted); }
+
+  .panel { padding: 18px; display: grid; align-content: space-between; gap: 15px; }
+  .panel h2, .section h2 { font-size: 1.13rem; letter-spacing: -.035em; }
+  .season-buttons { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 6px; margin-top: 8px; }
+  button { font: inherit; cursor: pointer; }
+  .season-buttons button { border: 1px solid var(--line); border-radius: 8px; padding: 8px 3px; min-height: 42px; background: #f2f5ee; color: var(--green); font-size: .85rem; font-weight: 750; white-space: nowrap; }
+  .season-buttons button[aria-pressed=true], #record { background: var(--green); color: #fff; border-color: var(--green); }
+  .season-buttons button:hover { box-shadow: inset 0 0 0 1px var(--green); }
+  .time-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .time-head label { font-size: .9rem; font-weight: 800; }
+  .time-head output { font-size: .85rem; color: var(--green); font-weight: 800; }
+  input[type=range] { width: 100%; margin: 4px 0 0; height: 29px; accent-color: var(--green); cursor: pointer; display: block; }
+  .time-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: .72rem; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .metric { min-width: 0; border-radius: 10px; background: #f3f5ed; padding: 9px 10px 8px; }
+  .metric.sun { background: #fff3dc; }
+  .metric span { display: block; font-size: .76rem; font-weight: 750; }
+  .metric strong { font-size: clamp(1.35rem, 2.7vw, 1.95rem); font-variant-numeric: tabular-nums; line-height: 1.35; letter-spacing: -.045em; }
+  .metric.sun strong { color: #89451a; }
+  .metric small { display: block; font-size: .72rem; color: var(--muted); min-height: 1.55em; }
+  #record { width: 100%; min-height: 42px; border: 1px solid; border-radius: 9px; font-weight: 800; }
+  #record:hover { background: #194f3d; }
+  :focus-visible { outline: 3px solid #b66c26; outline-offset: 3px; }
+
+  .section { margin-top: 16px; padding: 15px 17px; }
+  .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 14px; margin-bottom: 10px; }
+  .hint { font-size: .78rem; }
+  .graphs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .graph { border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 7px; }
+  .graph h3 { font-size: .87rem; padding-left: 3px; }
+  .graph h3::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 7px; vertical-align: .06em; }
+  .graph.alt h3::before { background: var(--gold); }
+  .graph canvas { width: 100%; height: 170px; display: block; }
+  .graph-note { margin: 7px 2px 0; }
+
+  .records table { border-collapse: collapse; width: 100%; text-align: left; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .records th, .records td { padding: 7px 9px; border-bottom: 1px solid var(--line); }
+  .records th { background: #edf2e9; font-size: .76rem; white-space: nowrap; }
+  .records th:nth-child(n+3), .records td:nth-child(n+3) { text-align: right; }
+  .records td { word-break: keep-all; }
+  .records td.empty { text-align: center; color: var(--muted); padding: 16px 8px; }
+
+  @media (max-width: 760px) {
+    main { width: min(590px, calc(100% - 28px)); padding-top: 23px; }
+    .mast { display: block; margin-bottom: 16px; }
+    .context { margin-top: 7px; }
+    .lab { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .panel { padding: 14px; gap: 12px; }
+    .landscape { min-height: 290px; }
+  }
+  @media (max-width: 540px) {
+    .graphs { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .section { padding: 13px 10px; }
+    .scene figcaption { padding-inline: 10px; }
+    .records th, .records td { padding-inline: 5px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="mast">
+    <div>
+      <p class="subject">초등 과학 · 탐구 실험</p>
+      <h1>태양 고도와 그림자 길이</h1>
+      <p class="intro">시각과 계절을 바꾸며 해와 막대 그림자의 변화를 관찰해 보세요.</p>
+    </div>
+    <p class="context">서울 기준 · 높이 1 m인 막대</p>
+  </header>
+
+  <div class="lab">
+    <figure class="scene card">
+      <div class="landscape">
+        <canvas id="scene" role="img" aria-label="해와 막대 그림자"></canvas>
+        <span id="scene-time" class="scene-time" aria-hidden="true"></span>
+        <p id="scene-note" class="scene-note" hidden>해가 지평선 아래에 있어요.</p>
+      </div>
+      <figcaption>
+        <span>점선은 해가 지나가는 길이에요.</span>
+        <span>긴 그림자는 화면에 맞춰 줄여 그렸어요.</span>
+      </figcaption>
+    </figure>
+
+    <section class="panel card" aria-labelledby="control-title">
+      <div>
+        <h2 id="control-title">탐구 조건</h2>
+        <div class="season-buttons" role="group" aria-label="계절">
+          <button type="button" data-season="equinox" aria-pressed="true">봄·가을</button>
+          <button type="button" data-season="summer" aria-pressed="false">여름</button>
+          <button type="button" data-season="winter" aria-pressed="false">겨울</button>
+        </div>
+      </div>
+      <div>
+        <div class="time-head">
+          <label for="time">시각</label>
+          <output id="time-value" for="time"></output>
+        </div>
+        <input id="time" type="range" min="420" max="1080" step="15" value="750">
+        <div class="time-ends"><span>오전 7시</span><span>오후 6시</span></div>
+      </div>
+      <div class="metrics" aria-label="현재 측정값">
+        <div class="metric sun">
+          <span>태양 고도</span>
+          <strong id="alt-value"></strong>
+          <small id="alt-detail"></small>
+        </div>
+        <div class="metric">
+          <span>그림자 길이</span>
+          <strong id="shadow-value"></strong>
+          <small id="shadow-detail"></small>
+        </div>
+      </div>
+      <button id="record" type="button">＋ 기록</button>
+    </section>
+  </div>
+
+  <section class="section card" aria-labelledby="graphs-title">
+    <div class="section-head">
+      <h2 id="graphs-title">시각에 따른 변화</h2>
+      <p class="hint">점과 세로선은 현재 시각을 나타내요.</p>
+    </div>
+    <div class="graphs">
+      <figure class="graph alt">
+        <h3>태양 고도 (°)</h3>
+        <canvas id="alt-chart" role="img" aria-label="시각별 태양 고도 그래프"></canvas>
+      </figure>
+      <figure class="graph">
+        <h3>그림자 길이 (m)</h3>
+        <canvas id="shadow-chart" role="img" aria-label="시각별 그림자 길이 그래프"></canvas>
+      </figure>
+    </div>
+    <p class="hint graph-note">그림자 그래프에서 ▲는 10 m 초과, 가로축 아래의 빈 점은 그림자가 없는 시각이에요.</p>
+  </section>
+
+  <section class="section records card" aria-labelledby="records-title">
+    <div class="section-head">
+      <h2 id="records-title">탐구 기록</h2>
+      <p id="record-status" class="hint" role="status">0개 기록</p>
+    </div>
+    <table aria-labelledby="records-title">
+      <thead><tr><th scope="col">시각</th><th scope="col">계절</th><th scope="col">고도 (°)</th><th scope="col">그림자 (m)</th></tr></thead>
+      <tbody id="records"><tr id="empty-row"><td class="empty" colspan="4">기록 버튼을 눌러 현재 측정값을 모아 보세요.</td></tr></tbody>
+    </table>
+    <p class="hint graph-note">화면을 새로 열거나 새로고침하면 기록이 지워져요.</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+const byId = (id) => document.getElementById(id);
+const timeInput = byId("time");
+const seasonButtons = [...document.querySelectorAll("[data-season]")];
+const start = Number(timeInput.min);
+const end = Number(timeInput.max);
+const radians = Math.PI / 180;
+const latitude = 37.57 * radians;
+const longitude = 126.98;
+const seasons = {
+  equinox: { label: "봄·가을", declination: 0, timeCorrection: 0 },
+  summer: { label: "여름", declination: 23.44, timeCorrection: -2 },
+  winter: { label: "겨울", declination: -23.44, timeCorrection: 2 }
+};
+const state = { season: "equinox", minute: Number(timeInput.value), count: 0 };
+const bearings = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];
+const azimuth = (degrees) => (degrees + 360) % 360;
+const direction = (bearing) => bearings[Math.round(azimuth(bearing) / 45) % bearings.length];
+
+function timeLabel(minute) {
+  const hour = Math.floor(minute / 60);
+  const minutes = minute % 60;
+  return (hour < 12 ? "오전 " : "오후 ") + (hour % 12 || 12) + "시" +
+    (minutes ? " " + minutes + "분" : "");
+}
+
+// 서울의 경도와 계절별 보정값으로 표준시를 태양시로 바꾼다.
+function observe(minute, season) {
+  const { declination, timeCorrection } = seasons[season];
+  const decl = declination * radians;
+  const solarMinute = minute + 4 * (longitude - 135) + timeCorrection;
+  const hourAngle = (solarMinute - 720) / 4 * radians;
+
+  // 해의 방향을 동쪽, 북쪽, 위쪽으로 분해하고 고도와 방위를 구한다.
+  const east = -Math.cos(decl) * Math.sin(hourAngle);
+  const north = Math.sin(decl) * Math.cos(latitude) - Math.cos(decl) * Math.cos(hourAngle) * Math.sin(latitude);
+  const up = Math.sin(latitude) * Math.sin(decl) + Math.cos(latitude) * Math.cos(decl) * Math.cos(hourAngle);
+  const altitude = Math.asin(up) / radians;
+  const bearing = azimuth(Math.atan2(east, north) / radians);
+  const shadow = altitude > 0 ? 1 / Math.tan(altitude * radians) : null;
+  return { minute, altitude, bearing, shadow };
+}
+
+const samples = Object.fromEntries(Object.keys(seasons).map((season) => [
+  season, Array.from({ length: end - start + 1 }, (_, index) => observe(start + index, season))
+]));
+const degreesText = (value) => (Math.abs(value) < 0.05 ? 0 : value).toFixed(1);
+const metersText = (value) => value === null ? "—" : value.toFixed(2);
+
+function prepare(canvas) {
+  const { width, height } = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  return { ctx, width, height };
+}
+
+function ellipse(ctx, x, y, rx, ry, fill) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI);
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function line(ctx, x1, y1, x2, y2) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function drawScene(reading, series) {
+  const canvas = byId("scene");
+  const { ctx, width, height } = prepare(canvas);
+  const horizon = height * 0.595;
+  const daylight = reading.shadow !== null;
+  const lowSun = daylight && reading.altitude < 13;
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon + 12);
+  sky.addColorStop(0, daylight ? "#9fcfda" : "#536b90");
+  sky.addColorStop(1, daylight ? (lowSun ? "#ffe3af" : "#edf2d9") : "#b4a5b1");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, horizon + 12);
+
+  const clouds = [[0.21, 0.31, 35], [0.74, 0.25, 39], [0.89, 0.56, 26]];
+  ctx.globalAlpha = daylight ? 0.52 : 0.18;
+  for (const [x, y, size] of clouds) {
+    const cx = width * x;
+    const cy = horizon * y;
+    ellipse(ctx, cx, cy, size, 6, "#fffdf5");
+    ellipse(ctx, cx - size * 0.27, cy - 5, size * 0.43, 8, "#fffdf5");
+    ellipse(ctx, cx + size * 0.17, cy - 7, size * 0.26, 9, "#fffdf5");
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.save();
+  ctx.scale(width / 800, 1);
+  ctx.translate(0, horizon);
+  ctx.beginPath();
+  ctx.moveTo(0, -7);
+  ctx.bezierCurveTo(85, -54, 131, -38, 204, -18);
+  ctx.bezierCurveTo(288, 8, 327, -53, 442, -11);
+  ctx.bezierCurveTo(537, 14, 654, -75, 800, -21);
+  ctx.lineTo(800, 15);
+  ctx.lineTo(0, 15);
+  ctx.closePath();
+  ctx.fillStyle = daylight ? "#a0bda7" : "#737f97";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, 8);
+  ctx.bezierCurveTo(103, -29, 147, -3, 255, 1);
+  ctx.bezierCurveTo(365, 11, 457, -24, 560, -5);
+  ctx.bezierCurveTo(669, 14, 731, -4, 800, -9);
+  ctx.lineTo(800, 20);
+  ctx.lineTo(0, 20);
+  ctx.closePath();
+  ctx.fillStyle = daylight ? "#85a98a" : "#65768a";
+  ctx.fill();
+  ctx.restore();
+
+  const ground = ctx.createLinearGradient(0, horizon, 0, height);
+  ground.addColorStop(0, daylight ? "#bfd19a" : "#879b85");
+  ground.addColorStop(1, daylight ? "#a7c485" : "#738d78");
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, horizon, width, height - horizon);
+  ctx.strokeStyle = daylight ? "#6d8d6f" : "#677986";
+  ctx.lineWidth = 1;
+  line(ctx, 0, horizon, width, horizon);
+
+  const sunPoint = ({ bearing, altitude }) => [
+    width * (0.5 + (bearing - 180) / 285),
+    horizon - altitude / 90 * (horizon - 22)
+  ];
+  ctx.beginPath();
+  let drawing = false;
+  for (const point of series) {
+    if (point.altitude < 0) continue;
+    const [x, y] = sunPoint(point);
+    if (drawing) ctx.lineTo(x, y);
+    else ctx.moveTo(x, y);
+    drawing = true;
+  }
+  ctx.setLineDash([3, 5]);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = daylight ? "#496d69b8" : "#fff1daac";
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  if (daylight) {
+    const [x, y] = sunPoint(reading);
+    ellipse(ctx, x, y, 25, 25, "#ffedaa65");
+    ellipse(ctx, x, y, 18, 18, "#ffd27e9c");
+    ellipse(ctx, x, y, 13, 13, "#ffca61");
+    ellipse(ctx, x - 2, y - 3, 8, 7, "#ffe399");
+  }
+
+  const cx = width / 2;
+  const cy = horizon + (height - horizon) * 0.52;
+  const rx = Math.min(width * 0.31, 204);
+  const ry = Math.min((height - horizon) * 0.27, 43);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = "#29483b72";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.strokeStyle = "#29483b54";
+  ctx.setLineDash([3, 4]);
+  line(ctx, cx - rx, cy, cx + rx, cy);
+  line(ctx, cx, cy - ry, cx, cy + ry);
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = "#243f35";
+  ctx.font = '700 13px "Malgun Gothic", sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("동", cx - rx - 15, cy);
+  ctx.fillText("서", cx + rx + 15, cy);
+  ctx.fillText("남", cx + 14, cy - ry - 8);
+  ctx.fillText("북", cx, cy + ry + 11);
+
+  if (daylight) {
+    // 태양 반대 방향으로 그림자를 그리고, 긴 그림자는 화면 밖으로 나가지 않게 줄인다.
+    const angle = (reading.bearing + 180) * radians;
+    const fraction = 1.12 * reading.shadow / (1.4 + reading.shadow);
+    const sx = cx - Math.sin(angle) * rx * fraction;
+    const sy = cy + Math.cos(angle) * ry * fraction;
+    const dx = sx - cx;
+    const dy = sy - cy;
+    const length = Math.hypot(dx, dy);
+    const edgeX = -dy / length * 3.4;
+    const edgeY = dx / length * 3.4;
+    ctx.beginPath();
+    ctx.moveTo(cx + edgeX, cy + edgeY);
+    ctx.lineTo(sx + edgeX * 0.43, sy + edgeY * 0.43);
+    ctx.lineTo(sx - edgeX * 0.43, sy - edgeY * 0.43);
+    ctx.lineTo(cx - edgeX, cy - edgeY);
+    ctx.closePath();
+    ctx.fillStyle = "#284638bb";
+    ctx.fill();
+  }
+
+  const poleHeight = Math.min(72, (height - horizon) * 0.55);
+  ellipse(ctx, cx, cy + 1, 7, 3, "#29483b89");
+  ctx.lineCap = "round";
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = "#3b332d";
+  line(ctx, cx, cy, cx, cy - poleHeight);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#e5b47a";
+  line(ctx, cx - 1.2, cy - 3, cx - 1.2, cy - poleHeight);
+
+  const description = daylight
+    ? direction(reading.bearing) + "쪽 하늘에 해가 있고 그림자는 " +
+      direction(reading.bearing + 180) + "쪽으로 뻗어요."
+    : "해가 지평선 아래에 있어 막대 그림자가 없어요.";
+  canvas.setAttribute("aria-label", description);
+}
+
+function drawChart(canvas, reading, series, isAltitude) {
+  const { ctx, width, height } = prepare(canvas);
+  const low = isAltitude ? -20 : 0;
+  const high = isAltitude ? 80 : 10;
+  const ticks = isAltitude ? [-20, 0, 20, 40, 60, 80] : [0, 2, 4, 6, 8, 10];
+  const color = isAltitude ? "#aa5219" : "#246550";
+  const left = 32;
+  const right = width - 16;
+  const top = 12;
+  const bottom = height - 30;
+  const x = (minute) => left + (minute - start) / (end - start) * (right - left);
+  const y = (amount) => bottom - (amount - low) / (high - low) * (bottom - top);
+  const amount = (point) => isAltitude ? point.altitude : point.shadow;
+
+  ctx.font = '11px "Malgun Gothic", sans-serif';
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "right";
+  for (const tick of ticks) {
+    ctx.strokeStyle = tick === 0 ? "#84998d" : "#dfe7dd";
+    ctx.lineWidth = 1;
+    line(ctx, left, y(tick), right, y(tick));
+    ctx.fillStyle = "#52695e";
+    ctx.fillText(tick, left - 5, y(tick));
+  }
+  ctx.textAlign = "center";
+  for (const minute of [start, 540, 720, 900, end]) {
+    ctx.fillText(minute / 60 + "시", x(minute), height - 8);
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left - 1, top - 1, right - left + 2, bottom - top + 2);
+  ctx.clip();
+  ctx.beginPath();
+  let drawing = false;
+  for (const point of series) {
+    const value = amount(point);
+    if (value === null) {
+      drawing = false;
+      continue;
+    }
+    if (drawing) ctx.lineTo(x(point.minute), y(value));
+    else ctx.moveTo(x(point.minute), y(value));
+    drawing = true;
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.restore();
+
+  const currentX = x(reading.minute);
+  const current = amount(reading);
+  const currentY = current === null ? bottom + 9 : y(Math.min(current, high));
+  ctx.strokeStyle = "#28483c99";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 4]);
+  line(ctx, currentX, top, currentX, Math.max(bottom, currentY));
+  ctx.setLineDash([]);
+  if (current > high) {
+    ctx.beginPath();
+    ctx.moveTo(currentX, top - 7);
+    ctx.lineTo(currentX + 6, top + 5);
+    ctx.lineTo(currentX - 6, top + 5);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  } else {
+    ellipse(ctx, currentX, currentY, 6.4, 6.4, "#fffefa");
+    ellipse(ctx, currentX, currentY, 4.5, 4.5, color);
+    if (current === null) ellipse(ctx, currentX, currentY, 2.7, 2.7, "#fffefa");
+  }
+
+  const kind = isAltitude ? "태양 고도" : "그림자 길이";
+  const value = isAltitude ? degreesText(current) + "도"
+    : current === null ? "그림자 없음" : metersText(current) + "m";
+  canvas.setAttribute("aria-label", "시각별 " + kind + " 그래프. 현재 " + timeLabel(reading.minute) + ", " + value);
+}
+
+function render() {
+  const series = samples[state.season];
+  const reading = series[state.minute - start];
+  const label = timeLabel(reading.minute);
+  const daylight = reading.shadow !== null;
+  byId("scene-time").textContent = seasons[state.season].label + " · " + label;
+  byId("scene-note").hidden = daylight;
+  byId("time-value").textContent = label;
+  timeInput.setAttribute("aria-valuetext", label);
+  byId("alt-value").textContent = degreesText(reading.altitude) + "°";
+  byId("alt-detail").textContent = daylight ? direction(reading.bearing) + "쪽 하늘" : "지평선 아래";
+  byId("shadow-value").textContent = metersText(reading.shadow) + (daylight ? " m" : "");
+  byId("shadow-detail").textContent = daylight ? direction(reading.bearing + 180) + "쪽으로" : "그림자 없음";
+  drawScene(reading, series);
+  drawChart(byId("alt-chart"), reading, series, true);
+  drawChart(byId("shadow-chart"), reading, series, false);
+}
+
+timeInput.addEventListener("input", () => {
+  state.minute = Number(timeInput.value);
+  render();
+});
+for (const button of seasonButtons) {
+  button.addEventListener("click", () => {
+    state.season = button.dataset.season;
+    for (const item of seasonButtons) item.setAttribute("aria-pressed", String(item === button));
+    render();
+  });
+}
+byId("record").addEventListener("click", () => {
+  const reading = samples[state.season][state.minute - start];
+  const values = [timeLabel(reading.minute), seasons[state.season].label,
+    degreesText(reading.altitude), metersText(reading.shadow)];
+  byId("empty-row")?.remove();
+  const row = byId("records").insertRow();
+  for (const value of values) row.insertCell().textContent = value;
+  state.count += 1;
+  byId("record-status").textContent = state.count + "개 기록";
+});
+new ResizeObserver(render).observe(byId("scene").parentElement);
+render();
+</script>
+</body>
+</html>

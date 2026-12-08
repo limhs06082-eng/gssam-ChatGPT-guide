@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>달의 모양 변화 · 초등 과학</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif;
+    color: #172d36;
+    background: #f4f3ee;
+    --teal: #165d59;
+    --muted: #4e6469;
+    --line: #dedfd6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1200px; margin: auto; padding: 40px 28px 24px; }
+  .subject { margin: 0 0 8px; color: var(--teal); font-size: .84rem; font-weight: 750; }
+  h1 { margin: 0; font-size: clamp(2.4rem, 5.5vw, 4.3rem); line-height: 1.07; letter-spacing: -.07em; }
+  .intro { margin: 13px 0 25px; font-size: clamp(.95rem, 2vw, 1.08rem); color: var(--muted); }
+  .views { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel, .controls { background: #fffefa; border: 1px solid var(--line); border-radius: 21px; }
+  .panel { min-width: 0; padding: 17px; }
+  .panel h2 { margin: 0 0 3px; font-size: 1.21rem; letter-spacing: -.035em; }
+  .subtitle { margin: 0 0 12px; font-size: .87rem; color: var(--muted); }
+  .scene { display: block; width: 100%; aspect-ratio: 560 / 330; border-radius: 13px; background: #0b1726; }
+  #orbit { cursor: grab; touch-action: none; }
+  #orbit.dragging { cursor: grabbing; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 17px; margin: 13px 0 10px; color: var(--muted); font-size: .83rem; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border: 1px solid #ac8657; border-radius: 50%; background: #f6d793; }
+  .dot.dark { border-color: #6a7c8c; background: #39495b; }
+  .hint { margin: 0; font-size: .87rem; color: var(--muted); }
+  .readout { display: grid; grid-template-columns: minmax(8.65rem, .78fr) minmax(0, 1.22fr); gap: 13px; margin-top: 11px; }
+  .phase, .direction { min-width: 0; }
+  .direction { padding-left: 13px; border-left: 1px solid var(--line); }
+  .caption { display: block; margin: 0 0 4px; color: var(--teal); font-size: .76rem; font-weight: 750; }
+  .phase strong, .direction strong { display: block; line-height: 1.18; letter-spacing: -.045em; }
+  .phase strong { font-size: clamp(1.55rem, 3vw, 2.05rem); }
+  .direction strong { font-size: clamp(1.12rem, 2.4vw, 1.55rem); }
+  .phase small, .direction small { display: block; margin-top: 4px; font-size: .82rem; color: var(--muted); }
+  .phase small { color: #304b52; font-size: .96rem; font-weight: 740; }
+  .controls { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 24px; margin-top: 16px; padding: 14px 18px; }
+  #play { display: inline-flex; justify-content: center; align-items: center; gap: 9px; min-height: 48px; min-width: 99px; padding: 9px 15px; border: 0; border-radius: 11px; background: var(--teal); color: white; font: inherit; font-weight: 750; cursor: pointer; }
+  #play:hover { background: #124a47; }
+  .play-icon { width: 0; height: 0; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 9px solid currentColor; }
+  #play[data-playing="true"] .play-icon { width: 10px; height: 11px; border: 0; border-inline: 3px solid currentColor; }
+  .slider-label { display: flex; justify-content: space-between; gap: 5px; font-size: .84rem; font-weight: 750; }
+  .slider-label span { color: var(--muted); font-weight: 550; }
+  #day { --progress: 25%; display: block; appearance: none; width: 100%; height: 26px; margin: 1px 0 0; background: transparent; cursor: pointer; }
+  #day::-webkit-slider-runnable-track { height: 6px; border-radius: 20px; background: linear-gradient(to right, var(--teal) var(--progress), #d9e4e0 var(--progress)); }
+  #day::-moz-range-track { height: 6px; border-radius: 20px; background: #d9e4e0; }
+  #day::-moz-range-progress { height: 6px; border-radius: 20px; background: var(--teal); }
+  #day::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -7px; border: 3px solid #fffefa; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
+  #day::-moz-range-thumb { width: 14px; height: 14px; border: 3px solid #fffefa; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
+  #play:focus-visible, #day:focus-visible { outline: 3px solid #b86128; outline-offset: 4px; }
+  .ticks { display: flex; justify-content: space-between; padding-inline: 1px; color: var(--muted); font-size: .72rem; }
+  .note { margin: 11px 3px 0; color: var(--muted); font-size: .78rem; line-height: 1.55; }
+  @media (max-width: 720px) {
+    main { padding: 27px 13px 19px; }
+    .intro { margin-bottom: 17px; }
+    .views { grid-template-columns: 1fr; gap: 11px; }
+    .panel { padding: 13px; }
+    .controls { gap: 12px; margin-top: 11px; padding: 12px; }
+    #play { min-width: 77px; padding-inline: 10px; }
+  }
+  @media (max-width: 350px) {
+    .readout { grid-template-columns: minmax(6.7rem, .78fr) minmax(0, 1.22fr); gap: 8px; }
+    .direction { padding-left: 8px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="subject">초등 과학 · 달 관찰</p>
+    <h1>달의 모양 변화</h1>
+    <p class="intro">달이 지구 둘레를 돌면, 지구에서 보이는 밝은 부분은 어떻게 달라질까요?</p>
+  </header>
+  <div class="views">
+    <section class="panel" aria-labelledby="orbit-title">
+      <h2 id="orbit-title">우주에서 내려다보기</h2>
+      <p class="subtitle">지구의 북극 위에서 본 모습</p>
+      <canvas id="orbit" class="scene" width="560" height="330" role="img" aria-label="지구 둘레를 반시계 방향으로 도는 달과 오른쪽에서 들어오는 햇빛. 음력 날짜 슬라이더로도 달을 움직일 수 있습니다."></canvas>
+      <div class="legend"><span><i class="dot"></i> 햇빛을 받는 쪽</span><span><i class="dot dark"></i> 햇빛을 받지 않는 쪽</span></div>
+      <p class="hint">달을 잡고 궤도를 따라 움직여 보세요.</p>
+    </section>
+    <section class="panel" aria-labelledby="sky-title">
+      <h2 id="sky-title">지구에서 올려다보기</h2>
+      <p class="subtitle">우리나라에서 보는 달</p>
+      <canvas id="sky" class="scene" width="560" height="330" aria-hidden="true"></canvas>
+      <div class="readout">
+        <div class="phase">
+          <span class="caption">달의 모양</span>
+          <strong id="phaseName">상현달</strong>
+          <small id="phaseDay">음력 8일쯤</small>
+        </div>
+        <div class="direction">
+          <span class="caption">해 질 무렵</span>
+          <strong id="direction">남쪽 하늘</strong>
+          <small id="detail">오른쪽 절반이 밝게 보여요.</small>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="controls">
+    <button id="play" type="button" data-playing="false"><span class="play-icon" aria-hidden="true"></span><span id="playText">재생</span></button>
+    <div>
+      <label for="day" class="slider-label">음력 날짜 <span>1일~29일</span></label>
+      <input id="day" type="range" min="1" max="29" step="1" value="8" aria-valuetext="음력 8일쯤, 상현달">
+      <div class="ticks" aria-hidden="true"><span>1일</span><span>8일</span><span>15일</span><span>22일</span><span>29일</span></div>
+    </div>
+  </div>
+  <p class="note">날짜와 하늘 방향은 대략적인 값이에요. 실제로는 계절과 달을 보는 시각에 따라 달라져요. 천체의 크기와 거리는 그림에서 줄이거나 키웠어요.</p>
+</main>
+<script>
+'use strict';
+
+const orbit = document.querySelector('#orbit');
+const sky = document.querySelector('#sky');
+const slider = document.querySelector('#day');
+const playButton = document.querySelector('#play');
+const playText = document.querySelector('#playText');
+const phaseName = document.querySelector('#phaseName');
+const phaseDay = document.querySelector('#phaseDay');
+const direction = document.querySelector('#direction');
+const detail = document.querySelector('#detail');
+
+const width = 560;
+const height = 330;
+const earth = { x: 237, y: 163, radius: 35 };
+const orbitRadius = 115;
+const moonRadius = 17;
+const tau = 2 * Math.PI;
+const quarter = Math.PI / 2;
+const quarterDays = [1, 8, 15, 23, 30];
+const phases = [
+  ['삭 (새달)', '보기 어려워요', '태양과 같은 쪽에 있어 밝은 면이 거의 보이지 않아요.'],
+  ['초승달', '서쪽 하늘', '해가 진 뒤 서쪽 하늘 낮은 곳에서 찾아보세요.'],
+  ['상현달', '남쪽 하늘', '오른쪽 절반이 밝게 보여요.'],
+  ['차오르는 달', '남동쪽~남쪽 하늘', '밝은 부분이 절반보다 커요.'],
+  ['보름달', '동쪽 하늘', '해가 질 무렵 동쪽에서 떠올라요.'],
+  ['기울어 가는 달', '대체로 뜨기 전이에요', '해가 진 뒤 늦은 저녁에 동쪽에서 떠요.'],
+  ['하현달', '보기 어려워요', '자정 무렵 동쪽에서 뜨고, 해 뜰 무렵 남쪽에서 보여요.'],
+  ['그믐달', '보기 어려워요', '해 뜨기 전 동쪽 하늘에서 찾아보세요.']
+];
+
+let day = 8;
+let playing = false;
+let animation = 0;
+let lastFrame = null;
+let activePointer = null;
+
+function angleForDay(value) {
+  const section = quarterDays.findIndex((end, index) => index > 0 && value < end) - 1;
+  const start = quarterDays[section];
+  return (section + (value - start) / (quarterDays[section + 1] - start)) * quarter;
+}
+
+function dayForAngle(angle) {
+  const position = angle / quarter;
+  const section = Math.floor(position);
+  return quarterDays[section] + (position - section) * (quarterDays[section + 1] - quarterDays[section]);
+}
+
+function phaseIndex(angle) {
+  return Math.min(7, Math.round(angle / (tau / 8)));
+}
+
+function circle(ctx, x, y, radius) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, tau);
+}
+
+function fillCircle(ctx, x, y, radius, color) {
+  circle(ctx, x, y, radius);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function makeSky(seed, centerX, centerY) {
+  const layer = document.createElement('canvas');
+  layer.width = width;
+  layer.height = height;
+  const ctx = layer.getContext('2d');
+  const glow = ctx.createRadialGradient(centerX, centerY, 12, centerX, centerY, 330);
+  glow.addColorStop(0, '#192e42');
+  glow.addColorStop(.64, '#101f30');
+  glow.addColorStop(1, '#0a1422');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (let i = 0; i < 105; i += 1) {
+    const x = random() * width;
+    const y = random() * height;
+    const size = random();
+    fillCircle(ctx, x, y, .32 + size * .88, 'rgba(208,226,239,' + (.13 + size * .47) + ')');
+  }
+  return layer;
+}
+
+function paintEarth(ctx) {
+  const { x, y, radius } = earth;
+  ctx.save();
+  circle(ctx, x, y, radius);
+  ctx.clip();
+  const sea = ctx.createLinearGradient(x - radius, y - radius, x + radius, y + radius);
+  sea.addColorStop(0, '#24568b');
+  sea.addColorStop(.65, '#4c94c5');
+  sea.addColorStop(1, '#206990');
+  ctx.fillStyle = sea;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  ctx.translate(x, y);
+  ctx.fillStyle = '#8cb887';
+  const land = [
+    [[-31,-14],[-18,-29],[-10,-27],[-8,-19],[0,-17],[-5,-9],[-14,-5],[-18,3],[-25,-3],[-29,2]],
+    [[2,-34],[16,-28],[25,-22],[32,-13],[22,-6],[16,-10],[8,-6],[2,-15],[6,-21],[-2,-25]],
+    [[21,-5],[33,1],[35,13],[22,21],[17,17],[12,18],[8,9],[14,5]],
+    [[-23,11],[-14,8],[-8,13],[-4,21],[-9,31],[-17,27],[-20,18]]
+  ];
+  for (const points of land) {
+    ctx.beginPath();
+    points.forEach(([px, py], index) => index ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
+    ctx.closePath();
+    ctx.fill();
+  }
+  fillCircle(ctx, 1, -1, 4, '#d4e5e5');
+  ctx.fillStyle = 'rgba(3, 10, 26, .72)';
+  ctx.fillRect(-radius, -radius, radius, 2 * radius);
+  ctx.restore();
+  circle(ctx, x, y, radius);
+  ctx.strokeStyle = '#709db8';
+  ctx.lineWidth = 1.15;
+  ctx.stroke();
+}
+
+function drawOrbit(ctx, angle) {
+  ctx.drawImage(orbitSky, 0, 0);
+  circle(ctx, earth.x, earth.y, orbitRadius);
+  ctx.strokeStyle = '#607789';
+  ctx.lineWidth = 1.3;
+  ctx.setLineDash([4, 6]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const arrowAngle = Math.PI * .26;
+  const ax = earth.x + orbitRadius * Math.cos(arrowAngle);
+  const ay = earth.y - orbitRadius * Math.sin(arrowAngle);
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.rotate(-arrowAngle - Math.PI / 2);
+  ctx.beginPath();
+  ctx.moveTo(7, 0);
+  ctx.lineTo(-5, -5);
+  ctx.lineTo(-5, 5);
+  ctx.closePath();
+  ctx.fillStyle = '#9aafbc';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = '#efc87a';
+  ctx.lineWidth = 1.8;
+  for (const y of [125, 163, 201]) {
+    ctx.beginPath();
+    ctx.moveTo(521, y);
+    ctx.lineTo(425, y);
+    ctx.moveTo(435, y - 6);
+    ctx.lineTo(425, y);
+    ctx.lineTo(435, y + 6);
+    ctx.stroke();
+  }
+  ctx.textAlign = 'center';
+  ctx.font = '700 19px system-ui, sans-serif';
+  ctx.fillStyle = '#ffda91';
+  ctx.fillText('햇빛', 474, 103);
+
+  paintEarth(ctx);
+  ctx.font = '650 18px system-ui, sans-serif';
+  ctx.fillStyle = '#e3edf1';
+  ctx.fillText('지구', earth.x, earth.y + 59);
+
+  const x = earth.x + orbitRadius * Math.cos(angle);
+  const y = earth.y - orbitRadius * Math.sin(angle);
+  circle(ctx, x, y, moonRadius + 7);
+  ctx.strokeStyle = 'rgba(255, 211, 130, .58)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  fillCircle(ctx, x, y, moonRadius, '#39475a');
+  const light = ctx.createLinearGradient(x, y, x + moonRadius, y);
+  light.addColorStop(0, '#e6c387');
+  light.addColorStop(1, '#fff0c5');
+  ctx.beginPath();
+  ctx.arc(x, y, moonRadius, -quarter, quarter);
+  ctx.closePath();
+  ctx.fillStyle = light;
+  ctx.fill();
+  circle(ctx, x, y, moonRadius);
+  ctx.strokeStyle = '#beab83';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = '#f9ead1';
+  const moonLabelY = y < 52 ? y + 44 : y > 230 ? y + 40 : y - 30;
+  ctx.fillText('달', x, moonLabelY);
+}
+
+function makeMoon() {
+  const layer = document.createElement('canvas');
+  const size = 440;
+  layer.width = layer.height = size;
+  const ctx = layer.getContext('2d');
+  const pixels = ctx.createImageData(size, size);
+  const maria = [
+    [-.34, -.23, .30, .25, 36], [-.45, .17, .28, .30, 24],
+    [.13, -.27, .22, .30, 40], [.42, -.09, .22, .20, 43],
+    [.68, -.23, .12, .13, 32], [.08, .24, .16, .14, 24],
+    [-.10, -.52, .18, .13, 23], [-.58, -.46, .14, .16, 18]
+  ];
+  const craters = [
+    [-.05,.58,.08],[-.47,.40,.07],[.38,.46,.09],[-.55,-.11,.042],
+    [.55,.25,.065],[.13,-.63,.055],[-.34,.64,.04],[.30,.67,.04],
+    [-.27,-.39,.06],[.67,-.43,.055],[-.71,.25,.07],[.21,.32,.045],
+    [-.35,-.69,.04],[.56,.58,.045],[.02,.77,.05],[.71,.13,.05]
+  ];
+  for (let py = 0; py < size; py += 1) {
+    for (let px = 0; px < size; px += 1) {
+      const x = (px + .5) / (size / 2) - 1;
+      const y = (py + .5) / (size / 2) - 1;
+      const distance = Math.hypot(x, y);
+      if (distance >= 1) continue;
+      const noise = Math.sin(47*x + 19*y + 2*Math.cos(19*y)) * Math.sin(34*y - 24*x);
+      const grain = ((Math.imul(px + 17, py + 37) ^ Math.imul(px + 81, 7919)) & 31) - 15;
+      let shade = 226 + noise * 7 + grain * .55 - 23 * distance ** 3;
+      for (const [mx, my, sx, sy, depth] of maria) {
+        const spread = ((x - mx) / sx) ** 2 + ((y - my) / sy) ** 2;
+        shade -= depth * Math.exp(-spread * (1 + noise * .19));
+      }
+      for (const [cx, cy, radius] of craters) {
+        const dx = (x - cx) / radius;
+        const dy = (y - cy) / radius;
+        const crater = dx * dx + dy * dy;
+        if (crater < 1.1) shade += crater > .69 ? 13 - 19 * dy : -13 + 13 * dy;
+      }
+      const index = (py * size + px) * 4;
+      pixels.data[index] = shade + 14;
+      pixels.data[index + 1] = shade + 8;
+      pixels.data[index + 2] = shade - 5;
+      pixels.data[index + 3] = Math.min(255, (1 - distance) * size * 128);
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return layer;
+}
+
+function drawSky(ctx, angle) {
+  ctx.drawImage(earthSky, 0, 0);
+  const x = 280;
+  const y = 165;
+  const radius = 108;
+  const halo = ctx.createRadialGradient(x, y, radius * .75, x, y, radius * 1.65);
+  halo.addColorStop(0, 'rgba(220, 193, 141, .22)');
+  halo.addColorStop(1, 'rgba(220, 193, 141, 0)');
+  fillCircle(ctx, x, y, radius * 1.65, halo);
+  fillCircle(ctx, x, y, radius, '#0e1724');
+
+  ctx.save();
+  ctx.translate(x, y);
+  if (angle > Math.PI) ctx.scale(-1, 1);
+  const terminator = Math.cos(angle);
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, -quarter, quarter);
+  for (let i = 1; i <= 96; i += 1) {
+    const latitude = quarter - Math.PI * i / 96;
+    ctx.lineTo(radius * terminator * Math.cos(latitude), radius * Math.sin(latitude));
+  }
+  ctx.closePath();
+  if (angle > 0) {
+    ctx.clip();
+    // Keep the lunar surface upright while the bright portion switches sides.
+    if (angle > Math.PI) ctx.scale(-1, 1);
+    ctx.drawImage(surface, -radius, -radius, radius * 2, radius * 2);
+  }
+  ctx.restore();
+  circle(ctx, x, y, radius);
+  ctx.strokeStyle = 'rgba(203, 213, 223, .28)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function resolution(ctx) {
+  const canvas = ctx.canvas;
+  const scale = Math.min(3, window.devicePixelRatio || 1);
+  const pixels = Math.max(1, Math.round(canvas.clientWidth * scale));
+  const rows = Math.max(1, Math.round(pixels * height / width));
+  if (canvas.width !== pixels || canvas.height !== rows) {
+    canvas.width = pixels;
+    canvas.height = rows;
+  }
+  ctx.setTransform(pixels / width, 0, 0, rows / height, 0, 0);
+}
+
+function render() {
+  const angle = angleForDay(day);
+  drawOrbit(orbitContext, angle);
+  drawSky(skyContext, angle);
+
+  const shownDay = Math.min(29, Math.round(day));
+  const [name, where, when] = phases[phaseIndex(angle)];
+  const date = '음력 ' + shownDay + '일쯤';
+  if (slider.valueAsNumber !== shownDay) {
+    slider.value = shownDay;
+    slider.style.setProperty('--progress', (shownDay - 1) * 100 / 28 + '%');
+  }
+  if (phaseName.textContent !== name || phaseDay.textContent !== date) {
+    phaseName.textContent = name;
+    phaseDay.textContent = date;
+    direction.textContent = where;
+    detail.textContent = when;
+    slider.setAttribute('aria-valuetext', date + ', ' + name);
+  }
+}
+
+function tick(now) {
+  if (lastFrame !== null) {
+    const elapsed = Math.min(now - lastFrame, 80);
+    day = 1 + (day - 1 + elapsed * .0032) % 29;
+    render();
+  }
+  lastFrame = now;
+  animation = requestAnimationFrame(tick);
+}
+
+function setPlaying(next) {
+  if (playing === next) return;
+  playing = next;
+  playButton.dataset.playing = String(playing);
+  playText.textContent = playing ? '멈춤' : '재생';
+  lastFrame = null;
+  if (playing) animation = requestAnimationFrame(tick);
+  else cancelAnimationFrame(animation);
+}
+
+playButton.addEventListener('click', () => setPlaying(!playing));
+
+slider.addEventListener('input', () => {
+  setPlaying(false);
+  day = slider.valueAsNumber;
+  slider.style.setProperty('--progress', (day - 1) * 100 / 28 + '%');
+  render();
+});
+
+function orbitPoint(event) {
+  const rect = orbit.getBoundingClientRect();
+  return {
+    x: (event.clientX - rect.left) * width / rect.width - earth.x,
+    y: earth.y - (event.clientY - rect.top) * height / rect.height
+  };
+}
+
+function moveMoon(point) {
+  if (Math.hypot(point.x, point.y) < 15) return;
+  const angle = (Math.atan2(point.y, point.x) + tau) % tau;
+  day = dayForAngle(angle);
+  render();
+}
+
+orbit.addEventListener('pointerdown', (event) => {
+  if (activePointer !== null || event.button !== 0) return;
+  const point = orbitPoint(event);
+  if (Math.abs(Math.hypot(point.x, point.y) - orbitRadius) > 30) return;
+  setPlaying(false);
+  activePointer = event.pointerId;
+  orbit.setPointerCapture(activePointer);
+  orbit.classList.add('dragging');
+  moveMoon(point);
+});
+
+orbit.addEventListener('pointermove', (event) => {
+  if (event.pointerId === activePointer) moveMoon(orbitPoint(event));
+});
+
+function releasePointer(event) {
+  if (event.pointerId !== activePointer) return;
+  activePointer = null;
+  orbit.classList.remove('dragging');
+}
+
+orbit.addEventListener('pointerup', releasePointer);
+orbit.addEventListener('pointercancel', releasePointer);
+orbit.addEventListener('lostpointercapture', releasePointer);
+
+const orbitContext = orbit.getContext('2d');
+const skyContext = sky.getContext('2d');
+const orbitSky = makeSky(101, 250, 162);
+const earthSky = makeSky(211, 280, 165);
+const surface = makeMoon();
+
+function resize() {
+  resolution(orbitContext);
+  resolution(skyContext);
+  render();
+}
+
+const resizeObserver = new ResizeObserver(resize);
+resizeObserver.observe(orbit);
+resizeObserver.observe(sky);
+window.addEventListener('resize', resize);
+resize();
+</script>
+</body>
+</html>

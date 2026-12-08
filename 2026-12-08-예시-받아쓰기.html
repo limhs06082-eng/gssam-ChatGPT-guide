@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+  <title>받아쓰기 연습</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+      color: #20332e;
+      background: #f6f7f1;
+      --green: #20624d;
+      --dark-green: #184d3d;
+      --muted: #52655c;
+      --border: #d5e1d7;
+      --red-ink: #922b41;
+      --red-paper: #fbe2e8;
+      --space-ink: #7e430f;
+      --space-paper: #ffedca;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse 75% 420px at 50% 0, #dbede3, transparent);
+    }
+
+    main {
+      width: min(100% - 32px, 740px);
+      margin: 0 auto;
+      padding: clamp(32px, 7vw, 70px) 0 48px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    button, textarea { font: inherit; }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 27px;
+    }
+
+    .book-icon {
+      position: relative;
+      flex: 0 0 56px;
+      height: 62px;
+      border-radius: 9px 14px 14px 9px;
+      border-left: 7px solid #164939;
+      background: var(--green);
+      box-shadow: 0 5px 9px #163e3520;
+    }
+
+    .book-icon::before {
+      content: "";
+      position: absolute;
+      inset: 17px 12px auto 11px;
+      height: 2px;
+      background: #e0f1e8;
+      box-shadow: 0 8px #e0f1e8, 0 16px #e0f1e8;
+      border-radius: 2px;
+    }
+
+    .book-icon::after {
+      content: "";
+      position: absolute;
+      width: 9px;
+      height: 20px;
+      top: 0;
+      right: 9px;
+      background: #ffce79;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+    }
+
+    h1 {
+      color: #173f34;
+      font-size: clamp(2rem, 6vw, 3rem);
+      line-height: 1.16;
+      letter-spacing: -.06em;
+    }
+
+    h2 { font-size: clamp(1.4rem, 4vw, 1.8rem); letter-spacing: -.045em; }
+    h3 { font-size: 1.18rem; letter-spacing: -.025em; }
+
+    .page-header p, .hint {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .page-header p { margin-top: 7px; }
+
+    .card {
+      padding: clamp(20px, 5vw, 34px);
+      background: #fff;
+      border: 1px solid #dce7de;
+      border-radius: 22px;
+      box-shadow: 0 8px 30px #203d2910;
+    }
+
+    .card > .hint { margin-top: 8px; }
+    .field { margin-top: 20px; }
+    label { display: block; margin-bottom: 9px; font-weight: 700; }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 96px;
+      padding: 12px 15px;
+      resize: vertical;
+      border: 1px solid #a9c2b4;
+      border-radius: 12px;
+      color: inherit;
+      background: #fbfdf9;
+      font-size: 1.125rem;
+      line-height: 1.75;
+    }
+
+    #sentences { min-height: 186px; }
+    textarea::placeholder { color: #63756a; }
+
+    :focus-visible {
+      outline: 3px solid #28856a;
+      outline-offset: 3px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      min-height: 48px;
+      padding: 10px 17px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      color: inherit;
+      font-weight: 750;
+      line-height: 1.35;
+      cursor: pointer;
+    }
+
+    .primary { background: var(--green); color: #fff; }
+    .primary:hover { background: var(--dark-green); }
+    .secondary { background: #ecf5ef; color: #214f40; border-color: #cfdfd4; }
+    .secondary:hover { background: #dceee3; }
+    .quiet { background: #fff; color: var(--dark-green); border-color: var(--border); }
+    .quiet:hover { background: #f2f7f3; }
+    button:disabled { opacity: .55; cursor: default; }
+
+    .notice {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 9px;
+      background: #fff2d9;
+      color: #674018;
+      line-height: 1.6;
+    }
+
+    .input-error { margin-top: 8px; color: var(--red-ink); font-weight: 650; }
+
+    .practice-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .progress-label { color: var(--dark-green); font-weight: 750; font-variant-numeric: tabular-nums; }
+
+    progress {
+      display: block;
+      width: 100%;
+      height: 9px;
+      margin: 14px 0 20px;
+      overflow: hidden;
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      background: #e7efe8;
+      color: var(--green);
+    }
+
+    progress::-webkit-progress-bar { background: #e7efe8; }
+    progress::-webkit-progress-value { background: var(--green); border-radius: 10px; }
+    progress::-moz-progress-bar { background: var(--green); border-radius: 10px; }
+
+    .listen-panel {
+      padding: 16px;
+      border: 1px solid #dbe9df;
+      border-radius: 14px;
+      background: #f5faf6;
+    }
+
+    .listen-panel .actions { margin-top: 11px; }
+    #answer-hint { margin-top: 7px; font-size: .93rem; }
+
+    .feedback {
+      margin-top: 19px;
+      padding: 16px;
+      border-radius: 14px;
+      background: #f4f8f5;
+    }
+
+    .feedback[data-correct="false"] { background: #fcf7f2; }
+
+    .comparison {
+      display: grid;
+      gap: 8px 13px;
+      grid-template-columns: max-content minmax(0, 1fr);
+      align-items: baseline;
+      margin: 13px 0 0;
+    }
+
+    .comparison dt { color: var(--muted); font-size: .92rem; font-weight: 700; }
+    .comparison dd {
+      margin: 0;
+      font-size: 1.125rem;
+      line-height: 1.85;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .letter-error, .space-error {
+      padding: 1px 2px;
+      border-radius: 4px;
+      font-weight: 750;
+    }
+
+    .letter-error { color: var(--red-ink); background: var(--red-paper); }
+    .space-error { color: var(--space-ink); background: var(--space-paper); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.5;
+    }
+
+    .score {
+      margin-top: 16px;
+      color: var(--dark-green);
+      font-size: clamp(1.4rem, 5vw, 2rem);
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 420px) {
+      .page-header { gap: 12px; }
+      .page-header p { font-size: .9rem; }
+      .book-icon { flex-basis: 48px; height: 55px; }
+      .card { border-radius: 17px; }
+      .listen-panel { padding: 12px; }
+      .listen-panel button { padding-inline: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <span class="book-icon" aria-hidden="true"></span>
+      <div>
+        <h1>받아쓰기 연습</h1>
+        <p>한 문장씩 듣고 받아 적어 봐요.</p>
+      </div>
+    </header>
+
+    <section id="setup" class="card" aria-labelledby="setup-title">
+      <h2 id="setup-title" tabindex="-1">연습 준비</h2>
+      <form id="setup-form">
+        <div class="field">
+          <label for="sentences">연습할 문장</label>
+          <p id="sentences-hint" class="hint" style="margin: -3px 0 9px">한 줄에 한 문장씩 써 주세요.</p>
+          <textarea id="sentences" rows="5" aria-describedby="sentences-hint setup-error" spellcheck="false">아침에 둥근 해가 떴어요.
+동생은 그림책을 읽어요.
+학교 앞에서 친구를 만났어요.
+운동장에서 공을 찼어요.
+비가 그치고 무지개가 떴어요.</textarea>
+          <p id="setup-error" class="input-error" role="alert" hidden>연습할 문장을 한 줄 이상 써 주세요.</p>
+        </div>
+        <p id="setup-voice" class="notice" role="status" hidden></p>
+        <div class="actions">
+          <button type="submit" class="primary">연습 시작 <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+    </section>
+
+    <section id="practice" class="card" aria-labelledby="practice-title" hidden>
+      <div class="practice-header">
+        <h2 id="practice-title">문장 듣기</h2>
+        <p id="progress-label" class="progress-label"></p>
+      </div>
+      <progress id="progress" aria-label="현재 문제 진행률"></progress>
+      <div class="listen-panel">
+        <p class="hint">문장을 듣고 아래에 적어 주세요.</p>
+        <div class="actions">
+          <button type="button" id="replay" class="secondary"><span aria-hidden="true">♪</span> 다시 듣기</button>
+          <button type="button" id="slow" class="secondary">천천히 듣기</button>
+        </div>
+        <p id="practice-voice" class="notice" role="status" hidden></p>
+      </div>
+
+      <form id="answer-form" class="field">
+        <label for="answer">내가 적은 문장</label>
+        <textarea id="answer" rows="2" placeholder="여기에 문장을 써 보세요." aria-describedby="progress-label answer-hint answer-error" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+        <p id="answer-hint" class="hint">띄어쓰기와 문장 부호까지 확인해요.</p>
+        <p id="answer-error" class="input-error" role="alert" hidden>문장을 조금이라도 적어 주세요.</p>
+        <div class="actions">
+          <button type="submit" id="check" class="primary">확인</button>
+        </div>
+      </form>
+
+      <section id="feedback" class="feedback" aria-labelledby="feedback-title" hidden>
+        <h3 id="feedback-title" tabindex="-1"></h3>
+        <dl id="comparison" class="comparison" hidden>
+          <dt>내 문장</dt><dd id="written"></dd>
+          <dt>바른 문장</dt><dd id="expected"></dd>
+        </dl>
+        <ul id="legend" class="legend" hidden>
+          <li><span class="letter-error">글자</span> 글자·문장 부호</li>
+          <li><span class="space-error">␣</span> 띄어쓰기</li>
+          <li><span aria-hidden="true">▯</span> 빈 자리</li>
+        </ul>
+        <div class="actions">
+          <button type="button" id="next" class="primary">다음 문장</button>
+        </div>
+      </section>
+      <div class="actions">
+        <button type="button" id="practice-back" class="quiet">문장 목록으로</button>
+      </div>
+    </section>
+
+    <section id="results" class="card" aria-labelledby="results-title" hidden>
+      <h2 id="results-title" tabindex="-1">연습을 마쳤어요!</h2>
+      <p id="score" class="score"></p>
+      <div class="actions">
+        <button type="button" id="retry" class="primary">틀린 문장만 다시 연습</button>
+        <button type="button" id="results-back" class="quiet">문장 목록으로</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const get = (id) => document.getElementById(id);
+    const sentencesField = get("sentences");
+    const answerField = get("answer");
+    const checkButton = get("check");
+    const nextButton = get("next");
+    const retryButton = get("retry");
+    const feedback = get("feedback");
+    const screens = [get("setup"), get("practice"), get("results")];
+    const replayButton = get("replay");
+    const slowButton = get("slow");
+
+    const synth = window.speechSynthesis;
+    const speechSupported = Boolean(synth && typeof window.SpeechSynthesisUtterance === "function");
+    let voiceLoading = speechSupported;
+    let koreanVoice;
+    let utterance = null;
+    let pendingRate = null;
+    let speechFailed = false;
+
+    let sentences = [];
+    let index = 0;
+    let correctCount = 0;
+    let missed = [];
+    let checked = false;
+
+    function showScreen(screen) {
+      for (const section of screens) section.hidden = section.id !== screen;
+    }
+
+    function updateVoiceNotice() {
+      let message = "";
+      if (!speechSupported) {
+        message = "이 브라우저에서는 문장 읽기를 사용할 수 없어요. 선생님이 읽어 주면 연습할 수 있어요.";
+      } else if (voiceLoading) {
+        message = "이 기기의 한국어 음성을 찾고 있어요.";
+      } else if (!koreanVoice) {
+        message = "오프라인에서 쓸 수 있는 한국어 음성이 없어요. 선생님이 읽어 주면 연습할 수 있어요.";
+      } else if (speechFailed) {
+        message = "문장을 읽지 못했어요. 다시 듣기를 눌러 보거나 선생님께 읽어 달라고 하세요.";
+      }
+
+      for (const notice of [get("setup-voice"), get("practice-voice")]) {
+        notice.hidden = !message;
+        if (notice.textContent !== message) notice.textContent = message;
+      }
+      replayButton.disabled = slowButton.disabled = !koreanVoice && !voiceLoading;
+    }
+
+    function refreshVoices(waitingAllowed = true) {
+      const voices = speechSupported ? synth.getVoices() : [];
+      const offlineKorean = voices.filter((voice) =>
+        voice.localService && /^ko(?:[-_]|$)/i.test(voice.lang)
+      );
+      koreanVoice = offlineKorean.find((voice) => voice.default) || offlineKorean[0];
+      if (!waitingAllowed || voices.length) voiceLoading = false;
+      updateVoiceNotice();
+
+      if (pendingRate !== null && !voiceLoading) {
+        const rate = pendingRate;
+        pendingRate = null;
+        if (koreanVoice) readSentence(rate);
+      }
+    }
+
+    function stopSpeech() {
+      pendingRate = null;
+      if (utterance) {
+        utterance = null;
+        synth.cancel();
+      }
+    }
+
+    function readSentence(rate = 1) {
+      stopSpeech();
+      if (voiceLoading) {
+        pendingRate = rate;
+        return;
+      }
+      if (!koreanVoice) return;
+
+      const reading = new SpeechSynthesisUtterance(sentences[index]);
+      reading.voice = koreanVoice;
+      reading.lang = koreanVoice.lang;
+      reading.rate = rate;
+      utterance = reading;
+      speechFailed = false;
+      updateVoiceNotice();
+
+      reading.onend = () => {
+        if (utterance === reading) utterance = null;
+      };
+
+      const markFailed = () => {
+        if (utterance !== reading) return;
+        utterance = null;
+        speechFailed = true;
+        updateVoiceNotice();
+      };
+      reading.onerror = markFailed;
+
+      try {
+        synth.speak(reading);
+      } catch {
+        markFailed();
+      }
+    }
+
+    function showQuestion() {
+      checked = false;
+      get("progress-label").textContent = `${sentences.length}문제 중 ${index + 1}번째`;
+      get("progress").max = sentences.length;
+      get("progress").value = index + 1;
+      answerField.value = "";
+      answerField.readOnly = false;
+      answerField.removeAttribute("aria-invalid");
+      get("answer-error").hidden = true;
+      checkButton.hidden = false;
+      feedback.hidden = true;
+      get("written").replaceChildren();
+      get("expected").replaceChildren();
+      answerField.focus();
+      readSentence();
+    }
+
+    function startPractice(list) {
+      sentences = list;
+      index = correctCount = 0;
+      missed = [];
+      showScreen("practice");
+      showQuestion();
+    }
+
+    function returnToSetup() {
+      stopSpeech();
+      showScreen("setup");
+      get("setup-title").focus();
+    }
+
+    const isSpace = (character) => /\s/u.test(character);
+    const replacementCost = (a, b) => isSpace(a) === isSpace(b) ? 1 : 3;
+
+    function alignSentences(written, expected) {
+      const actual = Array.from(written);
+      const target = Array.from(expected);
+      const costs = Array.from({ length: actual.length + 1 }, () => new Uint32Array(target.length + 1));
+
+      // Build edit distances from the end, so ties preserve earlier matching characters.
+      for (let i = actual.length; i >= 0; i--) {
+        for (let j = target.length; j >= 0; j--) {
+          if (i === actual.length) {
+            costs[i][j] = target.length - j;
+          } else if (j === target.length) {
+            costs[i][j] = actual.length - i;
+          } else if (actual[i] === target[j]) {
+            costs[i][j] = costs[i + 1][j + 1];
+          } else {
+            costs[i][j] = Math.min(
+              costs[i + 1][j] + 1,
+              costs[i][j + 1] + 1,
+              costs[i + 1][j + 1] + replacementCost(actual[i], target[j])
+            );
+          }
+        }
+      }
+
+      const pairs = [];
+      let i = 0;
+      let j = 0;
+      while (i < actual.length || j < target.length) {
+        if (i < actual.length && j < target.length && actual[i] === target[j]) {
+          pairs.push([actual[i++], target[j++]]);
+        } else if (i < actual.length && j < target.length &&
+                   costs[i][j] === costs[i + 1][j + 1] + replacementCost(actual[i], target[j])) {
+          pairs.push([actual[i++], target[j++]]);
+        } else if (i < actual.length && costs[i][j] === costs[i + 1][j] + 1) {
+          pairs.push([actual[i++], null]);
+        } else {
+          pairs.push([null, target[j++]]);
+        }
+      }
+      return pairs;
+    }
+
+    function appendCharacter(fragment, character, counterpart) {
+      if (character === counterpart) {
+        fragment.append(character);
+        return;
+      }
+
+      const mark = document.createElement("span");
+      const space = isSpace(character ?? counterpart);
+      mark.className = space ? "space-error" : "letter-error";
+      mark.textContent = character === null ? "▯" : space ? "␣" : character;
+      mark.setAttribute("role", "img");
+      mark.setAttribute("aria-label", character === null
+        ? (space ? "띄어쓰기 없는 자리" : "글자 없는 자리")
+        : (space ? "표시된 띄어쓰기" : `표시된 글자 ${character}`));
+      fragment.append(mark);
+    }
+
+    function showComparison(written, expected) {
+      const writtenView = document.createDocumentFragment();
+      const expectedView = document.createDocumentFragment();
+      for (const [actual, target] of alignSentences(written, expected)) {
+        appendCharacter(writtenView, actual, target);
+        appendCharacter(expectedView, target, actual);
+      }
+      get("written").replaceChildren(writtenView);
+      get("expected").replaceChildren(expectedView);
+    }
+
+    function clearError(field, errorId) {
+      field.removeAttribute("aria-invalid");
+      get(errorId).hidden = true;
+    }
+
+    function showError(field, errorId) {
+      field.setAttribute("aria-invalid", "true");
+      get(errorId).hidden = false;
+      field.focus();
+    }
+
+    get("setup-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const list = sentencesField.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      if (!list.length) {
+        showError(sentencesField, "setup-error");
+        return;
+      }
+      startPractice(list);
+    });
+
+    get("answer-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (checked) return;
+      const written = answerField.value.normalize("NFC");
+      if (!written.trim()) {
+        showError(answerField, "answer-error");
+        return;
+      }
+
+      stopSpeech();
+      checked = true;
+      const expected = sentences[index].normalize("NFC");
+      const correct = written === expected;
+      if (correct) {
+        correctCount++;
+      } else {
+        missed.push(sentences[index]);
+        showComparison(written, expected);
+      }
+
+      answerField.readOnly = true;
+      checkButton.hidden = true;
+      get("feedback-title").textContent = correct ? "맞았어요!" : "색칠된 곳을 살펴봐요.";
+      get("comparison").hidden = get("legend").hidden = correct;
+      feedback.dataset.correct = String(correct);
+      feedback.hidden = false;
+      nextButton.textContent = index + 1 < sentences.length ? "다음 문장" : "결과 보기";
+      get("feedback-title").focus();
+    });
+
+    nextButton.addEventListener("click", () => {
+      if (!checked) return;
+      if (index + 1 < sentences.length) {
+        index++;
+        showQuestion();
+      } else {
+        stopSpeech();
+        get("score").textContent = `총 ${sentences.length}문장 중 ${correctCount}문장을 맞혔어요.`;
+        retryButton.hidden = !missed.length;
+        showScreen("results");
+        get("results-title").focus();
+      }
+    });
+
+    retryButton.addEventListener("click", () => startPractice(missed));
+    replayButton.addEventListener("click", () => readSentence());
+    slowButton.addEventListener("click", () => readSentence(0.72));
+    get("practice-back").addEventListener("click", returnToSetup);
+    get("results-back").addEventListener("click", returnToSetup);
+    sentencesField.addEventListener("input", () => clearError(sentencesField, "setup-error"));
+    answerField.addEventListener("input", () => clearError(answerField, "answer-error"));
+    window.addEventListener("pagehide", stopSpeech);
+
+    if (speechSupported) {
+      synth.addEventListener("voiceschanged", () => refreshVoices());
+      refreshVoices();
+      window.setTimeout(() => refreshVoices(false), 1200);
+    } else {
+      updateVoiceNotice();
+    }
+  </script>
+</body>
+</html>

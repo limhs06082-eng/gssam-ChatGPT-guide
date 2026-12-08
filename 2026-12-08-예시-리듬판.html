@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>리듬 만들기 판</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+      color: #28233e;
+      background: #f4f1fc;
+      --purple: #5837c3;
+      --muted: #635d77;
+      --line: #e8e3f1;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: radial-gradient(ellipse at top right, #e6ddff, transparent 58%), #f4f1fc;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; touch-action: manipulation; }
+    button:focus-visible, input:focus-visible, .sequence-scroll:focus-visible {
+      outline: 3px solid var(--purple);
+      outline-offset: 2px;
+    }
+
+    main {
+      width: min(100% - 48px, 1152px);
+      margin-inline: auto;
+      padding-block: clamp(30px, 7vh, 82px) 35px;
+    }
+
+    .intro {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 26px;
+    }
+
+    .intro-icon {
+      display: grid;
+      place-items: center;
+      width: 66px;
+      height: 66px;
+      flex: none;
+      border-radius: 21px;
+      background: linear-gradient(145deg, #8059ed, #5430bc);
+      box-shadow: 0 7px 16px #5837c338;
+      color: white;
+      font: 35px/1 system-ui, sans-serif;
+    }
+
+    h1, p { margin: 0; }
+    h1 { font-size: clamp(28px, 4.5vw, 48px); letter-spacing: -.055em; line-height: 1.18; }
+    .intro p { margin-top: 8px; color: var(--muted); line-height: 1.55; word-break: keep-all; }
+
+    .board {
+      padding: 22px;
+      border: 1px solid #e6dff3;
+      border-radius: 28px;
+      background: white;
+      box-shadow: 0 12px 38px #3d275b13;
+    }
+
+    .transport, .tools, .legend { display: flex; align-items: center; flex-wrap: wrap; }
+    .transport { justify-content: space-between; gap: 12px 22px; margin-bottom: 19px; }
+    .control {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 9px 15px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+      color: #403654;
+      font-size: .93rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .play {
+      min-width: 116px;
+      min-height: 51px;
+      border-color: var(--purple);
+      background: var(--purple);
+      color: white;
+      font-size: 1rem;
+    }
+
+    .play-icon::before { content: "▶"; }
+    .play[data-playing] .play-icon::before { content: "■"; }
+    .play:disabled { cursor: wait; opacity: .7; }
+    .control-mark { color: var(--purple); font-size: 1.1em; font-weight: 800; }
+
+    .tempo {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-height: 51px;
+      padding: 1px 13px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #faf8ff;
+      font-size: .91rem;
+      font-weight: 700;
+    }
+
+    .tempo label, .tempo output { white-space: nowrap; }
+    .tempo output { min-width: 7ch; text-align: right; color: #4f31b3; font-variant-numeric: tabular-nums; }
+    .tempo input { width: clamp(98px, 19vw, 200px); min-height: 44px; margin: 0; accent-color: var(--purple); }
+
+    .sequence-scroll {
+      --track-width: 118px;
+      --step-size: 44px;
+      --step-gap: 6px;
+      --beat-gap: 9px;
+      --beat-width: calc(4 * var(--step-size) + 3 * var(--step-gap));
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: #f9f7fd;
+      scroll-padding-inline: calc(var(--track-width) + 14px) 12px;
+    }
+
+    .sequence { display: grid; gap: 7px; min-width: max-content; padding: 9px; }
+    .track {
+      display: grid;
+      grid-template-columns: var(--track-width) repeat(4, minmax(var(--beat-width), 1fr));
+      gap: var(--beat-gap);
+    }
+
+    .beat { display: grid; grid-template-columns: repeat(4, minmax(var(--step-size), 1fr)); gap: var(--step-gap); }
+    .track-label {
+      position: sticky;
+      z-index: 1;
+      left: 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-inline: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      box-shadow: -9px 0 #f9f7fd;
+      font-size: .94rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .track-label--header { padding-inline: 4px; border-color: transparent; background: #f9f7fd; color: var(--muted); font-size: .8rem; }
+    .track-icon {
+      display: grid;
+      place-items: center;
+      width: 29px;
+      height: 29px;
+      flex: none;
+      border-radius: 8px;
+      background: var(--track-tint);
+      color: var(--track-color);
+      font: 800 16px/1 system-ui, sans-serif;
+    }
+
+    .column {
+      display: grid;
+      place-items: center;
+      min-height: 27px;
+      border-radius: 7px;
+      color: var(--muted);
+      font-size: .78rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .column:first-child { background: #eee8fb; color: #503499; }
+    .column.is-current { background: var(--purple); color: white; }
+
+    .step {
+      display: grid;
+      place-items: center;
+      min-height: 52px;
+      padding: 0;
+      border: 1px solid #ddd6e9;
+      border-radius: 9px;
+      background: white;
+      color: var(--track-color);
+    }
+
+    .step[aria-pressed="true"] { border-color: var(--track-color); background: var(--track-tint); }
+    .step::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #c9c1d8; }
+    .step[aria-pressed="true"]::before { width: 13px; height: 13px; border-radius: 4px; background: currentColor; }
+    .step.is-current { outline: 2px solid var(--purple); outline-offset: -3px; }
+    .step.is-current:focus-visible { box-shadow: 0 0 0 2px var(--purple); }
+
+    .kick { --track-color: #6541cf; --track-tint: #e9dfff; }
+    .snare { --track-color: #be376f; --track-tint: #ffe5f0; }
+    .hat { --track-color: #087e6b; --track-tint: #dcf7ef; }
+    .clap { --track-color: #995213; --track-tint: #ffecd4; }
+
+    .tools { gap: 8px; margin-top: 16px; }
+    .clear { margin-inline-start: auto; }
+    .legend { gap: 8px 17px; margin-top: 14px; color: var(--muted); font-size: .8rem; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-mark { width: 11px; height: 11px; border-radius: 3px; }
+    .legend-on { background: #6541cf; }
+    .legend-now { border: 2px solid var(--purple); }
+    .scroll-hint { margin-inline-start: auto; }
+    .message { margin-top: 12px; color: #a02253; line-height: 1.5; }
+    .message:empty, [hidden] { display: none; }
+
+    @media (hover: hover) {
+      .control:hover:not(:disabled) { border-color: var(--purple); }
+      .play:hover:not(:disabled) { background: #4829a9; }
+      .step:hover { border-color: var(--track-color); }
+    }
+
+    @media (max-width: 1060px) {
+      .sequence-scroll { --track-width: 102px; --beat-gap: 8px; }
+    }
+
+    @media (max-width: 650px) {
+      main { width: calc(100% - 24px); }
+      .intro { gap: 12px; margin-bottom: 18px; }
+      .intro-icon { width: 50px; height: 50px; border-radius: 15px; font-size: 27px; }
+      .intro p { font-size: .88rem; }
+      .board { padding: 12px; border-radius: 19px; }
+      .sequence-scroll { --track-width: 91px; }
+      .track-label { gap: 5px; padding-inline: 5px; font-size: .84rem; }
+      .track-icon { width: 23px; height: 25px; }
+      .tempo { flex: 1 1 auto; }
+      .tempo input { width: 0; min-width: 85px; flex: 1; }
+      .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tools .control { padding-inline: 7px; }
+      .clear, .scroll-hint { margin-inline-start: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <span class="intro-icon" aria-hidden="true">♫</span>
+      <div>
+        <h1>리듬 만들기 판</h1>
+        <p>칸을 눌러 소리를 켜거나 끄고, 재생해서 내 리듬을 들어 보세요.</p>
+      </div>
+    </header>
+
+    <section class="board" aria-label="리듬 만들기">
+      <div class="transport">
+        <button class="control play" id="play" type="button">
+          <span class="play-icon" aria-hidden="true"></span><span id="play-text">재생</span>
+        </button>
+        <div class="tempo">
+          <label for="tempo">빠르기</label>
+          <input id="tempo" type="range" min="60" max="160" value="100" aria-valuetext="100 BPM">
+          <output id="tempo-value" for="tempo" aria-hidden="true">100 BPM</output>
+        </div>
+      </div>
+
+      <div class="sequence-scroll" id="sequence-scroll" tabindex="0" role="region" aria-label="4개 악기, 16칸 리듬 격자">
+        <div class="sequence" id="sequence"></div>
+      </div>
+
+      <div class="tools">
+        <button class="control" id="basic" type="button"><span class="control-mark" aria-hidden="true">♪</span>기본 8비트</button>
+        <button class="control" id="upbeat" type="button"><span class="control-mark" aria-hidden="true">♫</span>신나는 리듬</button>
+        <button class="control" id="random" type="button"><span class="control-mark" aria-hidden="true">✦</span>무작위로 만들기</button>
+        <button class="control clear" id="clear" type="button"><span class="control-mark" aria-hidden="true">↺</span>모두 지우기</button>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><span class="legend-mark legend-on" aria-hidden="true"></span>켜진 칸</span>
+        <span class="legend-item"><span class="legend-mark legend-now" aria-hidden="true"></span><span id="position">재생 중인 칸</span></span>
+        <span class="scroll-hint" id="scroll-hint" hidden>↔ 옆으로 밀어서 더 보기</span>
+      </div>
+      <p id="message" class="message" role="status"></p>
+    </section>
+  </main>
+
+  <script>
+    'use strict';
+
+    const STEP_COUNT = 16;
+    const STEPS_PER_BEAT = 4;
+    const instruments = [
+      { name: '큰북', style: 'kick', icon: '●', play: kick },
+      { name: '작은북', style: 'snare', icon: '▤', play: snare },
+      { name: '하이햇', style: 'hat', icon: '◇', play: hat },
+      { name: '손뼉', style: 'clap', icon: '✦', play: clap }
+    ];
+    const presets = {
+      basic: [[1, 9], [5, 13], [1, 3, 5, 7, 9, 11, 13, 15], []],
+      upbeat: [[1, 4, 7, 9, 11, 15], [5, 13], [1, 3, 5, 6, 7, 9, 11, 13, 14, 15, 16], [5, 12, 13, 16]]
+    };
+
+    const sequence = document.querySelector('#sequence');
+    const scrollArea = document.querySelector('#sequence-scroll');
+    const scrollHint = document.querySelector('#scroll-hint');
+    const tempo = document.querySelector('#tempo');
+    const tempoValue = document.querySelector('#tempo-value');
+    const playButton = document.querySelector('#play');
+    const playText = document.querySelector('#play-text');
+    const position = document.querySelector('#position');
+    const message = document.querySelector('#message');
+    const columns = [];
+    let audio;
+    let noiseBuffer;
+    let playback = null;
+    let highlighted = -1;
+
+    function makeTrack(className, label, icon, makeCell) {
+      const track = document.createElement('div');
+      track.className = `track ${className}`;
+      const trackLabel = document.createElement('div');
+      trackLabel.className = 'track-label';
+      if (icon) {
+        const mark = document.createElement('span');
+        mark.className = 'track-icon';
+        mark.setAttribute('aria-hidden', 'true');
+        mark.textContent = icon;
+        trackLabel.append(mark);
+      } else {
+        trackLabel.classList.add('track-label--header');
+      }
+      trackLabel.append(label);
+      track.append(trackLabel);
+
+      for (let start = 0; start < STEP_COUNT; start += STEPS_PER_BEAT) {
+        const beat = document.createElement('div');
+        beat.className = 'beat';
+        for (let offset = 0; offset < STEPS_PER_BEAT; offset += 1) {
+          beat.append(makeCell(start + offset));
+        }
+        track.append(beat);
+      }
+      sequence.append(track);
+    }
+
+    function registerCell(step, cell) {
+      (columns[step] ??= []).push(cell);
+      return cell;
+    }
+
+    makeTrack('track-header', '악기', '', (step) => {
+      const cell = document.createElement('span');
+      cell.className = 'column';
+      cell.textContent = step + 1;
+      return registerCell(step, cell);
+    });
+
+    const pads = instruments.map((instrument) => {
+      const row = [];
+      makeTrack(instrument.style, instrument.name, instrument.icon, (step) => {
+        const pad = document.createElement('button');
+        pad.type = 'button';
+        pad.className = 'step';
+        pad.setAttribute('aria-label', `${instrument.name} ${step + 1}번 칸`);
+        pad.addEventListener('click', () => setPad(pad, !isOn(pad)));
+        row.push(pad);
+        return registerCell(step, pad);
+      });
+      return row;
+    });
+
+    function isOn(pad) {
+      return pad.getAttribute('aria-pressed') === 'true';
+    }
+
+    function setPad(pad, on) {
+      pad.setAttribute('aria-pressed', String(on));
+    }
+
+    function applyPattern(pattern) {
+      pads.forEach((row, instrument) => {
+        row.forEach((pad, step) => setPad(pad, pattern[instrument].includes(step + 1)));
+      });
+    }
+
+    document.querySelector('#basic').addEventListener('click', () => applyPattern(presets.basic));
+    document.querySelector('#upbeat').addEventListener('click', () => applyPattern(presets.upbeat));
+    document.querySelector('#clear').addEventListener('click', () => applyPattern([[], [], [], []]));
+    document.querySelector('#random').addEventListener('click', () => {
+      const chances = [.32, .22, .48, .18];
+      pads.forEach((row, instrument) => {
+        row.forEach((pad, step) => setPad(pad, Math.random() < chances[instrument] || (instrument === 0 && step === 0)));
+      });
+    });
+
+    tempo.addEventListener('input', () => {
+      const valueText = `${tempo.value} BPM`;
+      tempoValue.textContent = valueText;
+      tempo.setAttribute('aria-valuetext', valueText);
+    });
+
+    new ResizeObserver(() => {
+      scrollHint.hidden = scrollArea.scrollWidth <= scrollArea.clientWidth;
+    }).observe(scrollArea);
+    applyPattern(presets.basic);
+
+    function showStep(step) {
+      if (highlighted === step) return;
+      columns[highlighted]?.forEach((cell) => cell.classList.remove('is-current'));
+      columns[step]?.forEach((cell) => cell.classList.add('is-current'));
+      position.textContent = step < 0 ? '재생 중인 칸' : `재생 중인 칸 · ${step + 1}번`;
+      highlighted = step;
+    }
+
+    function schedule(run) {
+      const now = audio.currentTime;
+      const stepDuration = 60 / Number(tempo.value) / STEPS_PER_BEAT;
+      // If the tab was throttled, skip elapsed steps rather than playing them all at once.
+      const missedSteps = Math.max(0, Math.ceil((now - run.nextTime) / stepDuration));
+      run.nextTime += missedSteps * stepDuration;
+      run.nextStep = (run.nextStep + missedSteps) % STEP_COUNT;
+
+      while (run.nextTime < now + .045) {
+        instruments.forEach((instrument, row) => {
+          if (isOn(pads[row][run.nextStep])) instrument.play(run.nextTime, run.output);
+        });
+        run.pending.push({ time: run.nextTime, step: run.nextStep });
+        run.nextStep = (run.nextStep + 1) % STEP_COUNT;
+        run.nextTime += stepDuration;
+      }
+    }
+
+    function draw(run) {
+      const now = audio.currentTime;
+      let step = highlighted;
+      while (run.pending.length && run.pending[0].time <= now) {
+        step = run.pending.shift().step;
+      }
+      showStep(step);
+      run.frame = requestAnimationFrame(() => draw(run));
+    }
+
+    function stop() {
+      const run = playback;
+      playback = null;
+      clearInterval(run.timer);
+      cancelAnimationFrame(run.frame);
+      run.output.gain.setTargetAtTime(0, audio.currentTime, .004);
+      setTimeout(() => run.output.disconnect(), 30);
+      playButton.removeAttribute('data-playing');
+      playText.textContent = '재생';
+      showStep(-1);
+    }
+
+    playButton.addEventListener('click', async () => {
+      if (playback) {
+        stop();
+        return;
+      }
+
+      playButton.disabled = true;
+      message.textContent = '';
+      try {
+        if (!audio) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) throw new Error('Web Audio unavailable');
+          audio = new AudioContextClass();
+          noiseBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * .25), audio.sampleRate);
+          const samples = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < samples.length; i += 1) {
+            samples[i] = Math.random() * 2 - 1;
+          }
+          audio.addEventListener('statechange', () => {
+            if (playback && audio.state !== 'running') stop();
+          });
+        }
+        await audio.resume();
+        const output = audio.createGain();
+        output.gain.value = .78;
+        output.connect(audio.destination);
+        const run = { output, nextTime: audio.currentTime + .035, nextStep: 0, pending: [] };
+        playback = run;
+        schedule(run);
+        run.timer = setInterval(() => schedule(run), 16);
+        draw(run);
+        playButton.setAttribute('data-playing', '');
+        playText.textContent = '정지';
+      } catch {
+        if (playback) stop();
+        message.textContent = '소리를 시작할 수 없어요. 재생을 다시 누르거나 다른 브라우저에서 열어 보세요.';
+      } finally {
+        playButton.disabled = false;
+      }
+    });
+
+    function tone(time, output, type, start, end, duration, volume) {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(start, time);
+      oscillator.frequency.exponentialRampToValueAtTime(end, time + duration * .45);
+      gain.gain.setValueAtTime(.001, time);
+      gain.gain.linearRampToValueAtTime(volume, time + .003);
+      gain.gain.exponentialRampToValueAtTime(.001, time + duration);
+      oscillator.connect(gain).connect(output);
+      oscillator.start(time);
+      oscillator.stop(time + duration);
+    }
+
+    function noise(time, output, type, frequency, duration, volume) {
+      const source = audio.createBufferSource();
+      const filter = audio.createBiquadFilter();
+      const gain = audio.createGain();
+      source.buffer = noiseBuffer;
+      filter.type = type;
+      filter.frequency.value = frequency;
+      filter.Q.value = .75;
+      gain.gain.setValueAtTime(.001, time);
+      gain.gain.linearRampToValueAtTime(volume, time + .002);
+      gain.gain.exponentialRampToValueAtTime(.001, time + duration);
+      source.connect(filter).connect(gain).connect(output);
+      source.start(time, Math.random() * .06, duration);
+    }
+
+    function kick(time, output) {
+      tone(time, output, 'sine', 140, 48, .22, .78);
+    }
+
+    function snare(time, output) {
+      noise(time, output, 'highpass', 1150, .15, .42);
+      tone(time, output, 'triangle', 185, 110, .09, .22);
+    }
+
+    function hat(time, output) {
+      noise(time, output, 'highpass', 6800, .065, .28);
+    }
+
+    function clap(time, output) {
+      noise(time, output, 'bandpass', 1250, .018, .45);
+      noise(time + .015, output, 'bandpass', 1400, .02, .42);
+      noise(time + .03, output, 'bandpass', 1600, .15, .55);
+    }
+  </script>
+</body>
+</html>
