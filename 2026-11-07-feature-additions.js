@@ -37,7 +37,7 @@ touch('followup', 5, l => {
   addSource(l, src.personalize); addSource(l, src.memories);
 });
 
-/* 채팅 6편 · 출처가 많은 조사는 Deep research */
+/* 채팅 7편(search) · 출처가 많은 조사는 Deep research */
 touch('search', 5, l => {
   beforeLast(l, {title: '출처가 많은 조사는 Deep research로 맡겨 봐요', text: '여러 자료를 모아 보고서로 받고 싶을 때는 Work로 바꾼 뒤 입력창의 + 메뉴에서 Deep research를 고릅니다. 계정에 따라 메뉴가 없을 수 있어요. 보고서가 길어도 확인 방법은 같습니다. 출처 세 개 이상을 직접 열어 보고서의 문장과 맞춰 보고, 확인한 날짜를 기록하세요. 메뉴가 없으면 지금까지처럼 채팅에서 출처를 하나씩 확인하면 됩니다.', prompt: '초등 3학년 “자석의 성질” 수업에 쓸 수 있는 공공기관·과학관의 실험 자료를 조사해 줘. 각 자료의 기관명, 링크, 안전 주의점을 표로 정리하고, 확인하지 못한 내용은 따로 표시해 줘. 학생 개인정보는 필요 없어.', links: [{label: '공식 웹 검색 안내(Deep research)', url: 'https://learn.chatgpt.com/docs/web-search'}]});
   l.checks.push('Deep research 보고서(또는 채팅 검색 결과)의 출처 세 개를 직접 열어 대조했어요.');
@@ -45,7 +45,7 @@ touch('search', 5, l => {
   addSource(l, src.search);
 });
 
-/* 채팅 8편 · 학생 입장에서 질문으로 이끄는 대화 (플래시카드 다음, 마무리 기록 앞) */
+/* 채팅 9편(teaching) · 학생 입장에서 질문으로 이끄는 대화 (플래시카드 다음, 마무리 기록 앞) */
 touch('teaching', 5, l => {
   const at = l.steps.findIndex(st => /적용 여부/.test(st.title));
   l.steps.splice(at < 0 ? l.steps.length : at, 0, {title: '학생 입장에서 질문으로 이끄는 대화를 시험해요', text: '수업에 AI를 보여 주기 전에, 학생이 쓰면 어떤 대화가 될지 교사가 먼저 시험해 봅니다. 새 대화에서 아래 요청을 보내고, 답을 바로 알려 주는지 질문으로 생각을 이끄는지 관찰하세요. 도구 메뉴에 학습용 모드가 보이면 켜고 같은 질문을 다시 보내 두 결과를 비교합니다. 모드 이름과 제공 여부는 계정에 따라 달라요. 실제 학생에게 쓰게 할지는 학교의 이용 기준과 연령 조건을 확인한 뒤 정합니다.', prompt: '나는 초등학교 3학년 학생이야. 자석에 붙는 물체와 붙지 않는 물체를 어떻게 구분하는지 배우고 싶어. 답을 바로 말하지 말고, 내가 생각해 볼 수 있게 한 번에 질문 하나씩 해 줘.'});
@@ -85,7 +85,7 @@ touch('images', 0, l => {
   l.troubleshooting.push({question: 'Windows에서 창 하나만 빠르게 보내고 싶어요.', answer: 'ChatGPT 데스크톱 앱의 Appshots를 쓰면 맨 앞에 있는 창 하나를 그림과 글자로 함께 첨부할 수 있어요. 보낼 창을 맨 앞에 두고 양쪽 Alt 키를 함께 누릅니다. 권한 안내가 나오면 따르세요. 화면에 보이지 않는 스크롤 아래 글자까지 함께 전달될 수 있으니, 개인정보가 있는 창에서는 쓰지 않습니다.'});
   addSource(l, src.appshots);
 });
-/* 채팅 7편 · 잠근 대화 (2026-11-17 공식 문서 projects의 Use locked chats 절 반영) */
+/* 채팅 8편(projects) · 잠근 대화 (2026-11-17 공식 문서 projects의 Use locked chats 절 반영) */
 touch('projects', 0, l => {
   l.troubleshooting.push({question: '프로젝트 안에 있던 대화가 목록에서 사라졌어요.', answer: '대화의 더보기(…) 메뉴에서 Lock chat을 눌렀다면 그 대화는 잠근 대화가 되어 일반 기록과 검색에서 숨겨지고 프로젝트에서도 빠져요. Projects > Locked chats에서 계정 PIN을 넣으면 다시 볼 수 있고, 다 본 뒤에는 Lock now를 누릅니다. Unlock chat을 누르면 일반 기록으로 돌아와요. 잠긴 동안에는 프로젝트 지침·파일·메모리를 쓰지 못합니다. PIN을 잊어 재설정하면 잠근 대화가 영구 삭제되니 주의하세요. 화면 공유 전에는 다른 기기에서도 새로고침해 제목이 보이지 않는지 확인합니다. 계정에 따라 이 기능이 보이지 않을 수 있어요.'});
   const proj = l.sources.find(x => x.url === 'https://learn.chatgpt.com/docs/projects');

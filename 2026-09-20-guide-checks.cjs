@@ -6,10 +6,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const KEY = 'gssam-guide-progress-v1';
-const files = ['2026-09-20-lessons.js', '2026-09-20-foundations.js', '2026-09-21-chat-practice.js', '2026-09-22-chat-completion.js', '2026-09-21-work-practice.js', '2026-09-22-work-completion.js', '2026-09-21-codex-practice.js', '2026-09-21-codex-basics.js', '2026-09-21-codex-maintenance.js', '2026-09-28-service-lessons.js', '2026-11-07-feature-additions.js', '2026-09-20-guide.js'];
+const files = ['2026-09-20-lessons.js', '2026-09-20-foundations.js', '2026-09-21-chat-practice.js', '2026-09-22-chat-completion.js', '2026-09-21-work-practice.js', '2026-09-22-work-completion.js', '2026-09-21-codex-practice.js', '2026-09-21-codex-basics.js', '2026-09-21-codex-maintenance.js', '2026-09-28-service-lessons.js', '2026-11-07-feature-additions.js', '2026-11-23-codex-additions.js', '2026-11-30-updates.js', '2026-12-08-updates.js', '2026-12-08-research-update.js', '2026-09-20-guide.js'];
 const sources = files.map(file => fs.readFileSync(path.join(__dirname, file), 'utf8'));
 // Single learning order: preparation lessons precede the practice that needs them. Home, map, sidebar and prev/next must all follow it.
-const ORDER = {start:['choose','setup','prompt','privacy'], chat:['chat','followup','files','clues','images','search','projects','teaching'], work:['environment','brief','work','redirect','compare','documents','review','reuse'], codex:['workspace','folders','run','codex','plan','modify','changes','debug','backup','publish'], service:['savebackup','git','github','repository','gitpush','localdata','datatransfer','server','apilocal','database','dbdesign','crud','login','permissions','railway','envvars','postgres','operations']};
+const ORDER = {start:['choose','setup','prompt','privacy'], chat:['chat','followup','files','clues','images','imagegen','search','projects','teaching'], work:['environment','brief','work','redirect','compare','documents','review','reuse'], codex:['workspace','folders','run','codex','plan','modify','changes','debug','backup','publish'], service:['savebackup','git','github','repository','gitpush','localdata','datatransfer','server','apilocal','database','dbdesign','crud','login','permissions','railway','envvars','postgres','operations']};
 const ALL = Object.values(ORDER).flat();
 const rowsOf = (html, group) => [...html.match(new RegExp('<section class="course-group" data-group="'+group+'">([\\s\\S]*?)<\\/section>'))[1].matchAll(/<(a|div)\b[^>]*class="course-row (published|planned)[^"]*"[^>]*>[\s\S]*?<\/\1>/g)].map(m=>m[0]);
 
@@ -59,6 +59,7 @@ function setup(saved, hash = '#/') {
     html: () => main.innerHTML,
     saved: () => JSON.parse(data.get(KEY) || 'null'),
     lessons: window.GUIDE_LESSONS,
+    win: window,
     route(hash) { location.hash=hash; windowHandlers.hashchange(); refresh(); },
     async complete() { assert.ok(dynamic.complete,'Rendered completion button exists'); await handlers.click({target:dynamic.complete}); return dynamic.complete; },
     search(query) { nodes.get('#search-input').value=query; nodes.get('#search-input').events.input(); return nodes.get('#search-results').innerHTML; },
@@ -81,18 +82,18 @@ test('Legacy progress through twenty-two lessons survive service extension upgra
     const app=setup(saved);
     const banner=app.html().match(/<section class="progress-banner"[\s\S]*?<\/section>/);
     assert.ok(banner,'Home shows the progress banner for returning learners');
-    assert.ok(banner[0].includes(saved.completed.length+'/48 완료'));
+    assert.ok(banner[0].includes(saved.completed.length+'/49 완료'));
     assert.ok(banner[0].includes('href="#/lesson/'+expected+'"'),'Banner recommends '+expected+' for '+JSON.stringify(saved));
     assert.deepEqual(app.saved(),saved);
     app.route('#/lesson/'+saved.last);
     assert.deepEqual(app.saved(),saved);
   }
 });
-test('Existing thirty-lesson progress persists and resumes in the optional extension',()=>{
+test('Existing basic-course progress persists and resumes in the optional extension',()=>{
  const legacy=Object.values(ORDER).slice(0,4).flat();
  const app=setup({completed:legacy,last:'publish'});
  assert.deepEqual(app.saved().completed,legacy);
- assert.match(app.html(),/30\/48 완료/);
+ assert.match(app.html(),/31\/49 완료/);
  assert.ok(app.html().includes('href="#/lesson/savebackup"'));
  app.route('#/service');
  assert.match(app.html(),/선택 확장 18편/);
@@ -112,13 +113,13 @@ test('All four foundations render real content and consecutive previous/next lin
     assert.ok(nav.includes('href="#/lesson/'+(sequence[i+1] || 'chat')+'"'));
   });
 });
-test('Learning map exposes exactly forty-eight usable lessons and no prepared topics', () => {
+test('Learning map exposes exactly forty-nine usable lessons and no prepared topics', () => {
   const app=setup(undefined,'#/courses');
-  assert.equal((app.html().match(/class="course-row published[^"]*"/g)||[]).length,48);
+  assert.equal((app.html().match(/class="course-row published[^"]*"/g)||[]).length,49);
   assert.equal((app.html().match(/class="course-row planned"/g)||[]).length,0);
-  for(const key of ['choose','setup','prompt','privacy','chat','followup','clues','files','images','search','projects','teaching','work','environment','brief','compare','documents','redirect','review','reuse','codex','workspace','folders','plan','run','modify','debug','changes','backup','publish']) assert.ok(app.html().includes('href="#/lesson/'+key+'"'));
+  for(const key of ['choose','setup','prompt','privacy','chat','followup','clues','files','images','imagegen','search','projects','teaching','work','environment','brief','compare','documents','redirect','review','reuse','codex','workspace','folders','plan','run','modify','debug','changes','backup','publish']) assert.ok(app.html().includes('href="#/lesson/'+key+'"'));
   const rows=rowsOf(app.html(),'chat');
-  assert.equal(rows.length,8);
+  assert.equal(rows.length,9);
   rows.forEach((row,i)=> assert.ok(row.includes('href="#/lesson/'+ORDER.chat[i]+'"'),'chat row '+i+' is '+ORDER.chat[i]));
 });
 test('New completion persists through restart, cancellation persists, old completions remain', async () => {
@@ -127,12 +128,12 @@ test('New completion persists through restart, cancellation persists, old comple
   assert.equal(button.getAttribute('aria-pressed'),'true');
   assert.deepEqual(app.saved(),{completed:['chat','work','privacy','prompt','reuse'],last:'reuse'});
   app=setup(app.saved(),'#/lesson/reuse');
-  assert.match(app.html(),/전체 학습 5\/48 완료/);
+  assert.match(app.html(),/전체 학습 5\/49 완료/);
   assert.match(app.html(),/✓ 학습 완료 · 취소/);
   await app.complete();
   app=setup(app.saved());
   assert.deepEqual(app.saved().completed,['chat','work','privacy','prompt']);
-  assert.match(app.html(),/4\/48 완료/);
+  assert.match(app.html(),/4\/49 완료/);
 });
 test('Every new title and a text-only body fragment are searchable', () => {
   const app=setup();
@@ -147,7 +148,7 @@ test('Every new title and a text-only body fragment are searchable', () => {
 test('Cross-tab completion event updates visible lesson count and button', async () => {
   const app=setup({completed:['chat'],last:'chat'},'#/lesson/choose');
   app.storage({completed:['chat','choose'],last:'choose'});
-  assert.match(app.sidebar(),/전체 학습 2\/48 완료/);
+  assert.match(app.sidebar(),/전체 학습 2\/49 완료/);
   const button=await app.complete();
   assert.equal(button.getAttribute('aria-pressed'),'false');
   assert.deepEqual(app.saved().completed,['chat']);
@@ -155,7 +156,7 @@ test('Cross-tab completion event updates visible lesson count and button', async
 test('Unknown and duplicate legacy completion entries cannot inflate progress', () => {
   const app=setup({completed:['chat','chat','removed','privacy'],last:'removed'});
   app.route('#/lesson/setup');
-  assert.match(app.html(),/전체 학습 2\/48 완료/);
+  assert.match(app.html(),/전체 학습 2\/49 완료/);
   assert.deepEqual(app.saved(),{completed:['chat','privacy'],last:'setup'});
 });
 test('Unknown and prototype property routes render not-found without overwriting resume state', () => {
@@ -227,19 +228,19 @@ test('Home banner recommends the next unfinished lesson and handles first-time a
   assert.ok(banner.includes('href="#/lesson/followup"'),'recommends the lesson after the last completed one, not the last opened page');
   assert.ok(banner.includes('href="#/lesson/publish"'),'still offers the last opened lesson as a secondary link');
   app=setup({completed:ALL,last:'publish'});
-  assert.match(app.html(),/progress-banner[\s\S]*?48\/48 완료[\s\S]*?href="#\/courses"/);
+  assert.match(app.html(),/progress-banner[\s\S]*?49\/49 완료[\s\S]*?href="#\/courses"/);
   assert.doesNotMatch(app.html().match(/<section class="progress-banner"[\s\S]*?<\/section>/)[0],/href="#\/lesson\//,'nothing left to recommend');
 });
 test('Lesson meta shows the position within its path instead of a generic badge', () => {
   const app=setup();
-  for(const [key,label] of [['files','ChatGPT 채팅 3/8'],['work','ChatGPT Work 3/8'],['choose','공통 입문 1/4'],['publish','Codex 10/10'],['workspace','Codex 1/10']]) {
+  for(const [key,label] of [['files','ChatGPT 채팅 3/9'],['work','ChatGPT Work 3/8'],['choose','공통 입문 1/4'],['publish','Codex 10/10'],['workspace','Codex 1/10']]) {
     app.route('#/lesson/'+key);
     const meta=app.html().match(/<div class="lesson-meta">[\s\S]*?<\/div>/)[0];
     assert.ok(meta.includes(label),key+' meta shows '+label+' but was '+meta);
     assert.doesNotMatch(meta,/초보 필수|첫 프로젝트/);
   }
 });
-test('Lesson heading exposes the current path position and the next destination across all forty-eight lessons', () => {
+test('Lesson heading exposes the current path position and the next destination across all forty-nine lessons', () => {
   const app=setup();
   const labels={start:'공통 입문',chat:'ChatGPT 채팅',work:'ChatGPT Work',codex:'Codex',service:'Codex 서비스 확장'};
   for(const [group,sequence] of Object.entries(ORDER)) sequence.forEach((key,i)=>{
@@ -252,7 +253,7 @@ test('Lesson heading exposes the current path position and the next destination 
     assert.ok(html.indexOf(position[0])<html.indexOf('<h1 class="lesson-title">'),key+' position precedes the title');
   });
   app.route('#/lesson/files');
-  assert.match(app.html(),/<p class="lesson-position">ChatGPT 채팅 3\/8 · 다음: 요청의 네 단서<\/p>/);
+  assert.match(app.html(),/<p class="lesson-position">ChatGPT 채팅 3\/9 · 다음: 요청의 네 단서<\/p>/);
   app.route('#/lesson/publish');
   assert.match(app.html(),/<p class="lesson-position">Codex 10\/10 · 다음: 저장과 백업<\/p>/);
 });
@@ -339,7 +340,7 @@ test('Lesson navigation renders previous and next as labelled buttons', () => {
   assert.match(nav,/<a class="nav-button prev" href="#\/lesson\/followup"><small>이전<\/small><span>후속 요청<\/span><\/a>/);
   assert.match(nav,/<a class="nav-button next" href="#\/lesson\/clues"><small>다음<\/small><span>요청의 네 단서<\/span><\/a>/);
 });
-test('Sidebar groups the forty-eight lessons by path in the unified order', () => {
+test('Sidebar groups the forty-nine lessons by path in the unified order', () => {
   const app=setup();
   app.route('#/lesson/files');
   const sidebar=app.html().match(/<aside class="lesson-sidebar">[\s\S]*?<\/aside>/)[0];
@@ -443,7 +444,7 @@ test('Route change closes an open search dialog', () => {
 test('Last core lesson celebrates finishing the basic course and labels the extension as optional', () => {
   const app=setup();
   app.route('#/lesson/publish');
-  assert.match(app.html(),/class="milestone"[\s\S]*?기본 과정 30편을 모두 마쳤어요/);
+  assert.match(app.html(),/class="milestone"[\s\S]*?기본 과정 31편을 모두 마쳤어요/);
   const nav=app.html().match(/<nav class="lesson-nav"[\s\S]*?<\/nav>/)[0];
   assert.match(nav,/<small>다음 · 선택 확장<\/small>/);
   app.route('#/lesson/backup');
@@ -466,11 +467,11 @@ test('Extension lessons carry an audience warning and the risky ones a caution b
 });
 test('Learning map and start page state the two course sizes in hours', () => {
   const app=setup(undefined,'#/courses');
-  assert.match(app.html(),/기본 과정 30편 약 \d+시간/);
+  assert.match(app.html(),/기본 과정 31편 약 \d+시간/);
   assert.match(app.html(),/선택 확장 18편 약 7시간/);
   app.route('#/start');
-  assert.match(app.html(),/기본 과정 30편/);
-  assert.doesNotMatch(app.html(),/입문 30편/);
+  assert.match(app.html(),/기본 과정 31편/);
+  assert.doesNotMatch(app.html(),/입문 31편/);
 });
 test('Extension glossary explains the shorthand its lessons use', () => {
   const app=setup(undefined,'#/help');
@@ -516,9 +517,9 @@ test('Lessons 13-18 are marked advanced in the lesson, sidebar and learning map'
 });
 test('Counts separate the basic course from the optional extension', () => {
   const app=setup({completed:['chat','savebackup','login'],last:'login'},'#/lesson/files');
-  assert.match(app.html(),/기본 1\/30 · 확장 2\/18/);
+  assert.match(app.html(),/기본 1\/31 · 확장 2\/18/);
   const html=fs.readFileSync(path.join(__dirname,'2026-09-20-guide.html'),'utf8');
-  assert.match(html,/기본 과정 30편 \+ 선택 확장 18편/);
+  assert.match(html,/기본 과정 31편 \+ 선택 확장 18편/);
   assert.doesNotMatch(html,/총 50편 공개/);
 });
 
@@ -532,7 +533,7 @@ test('New-feature practices: flashcards in teaching, paper scan tip in files, an
   assert.ok(app.html().includes('href="https://help.openai.com/en/articles/20001533-flashcards-in-chatgpt"'),'links the official flashcard article');
   assert.ok(app.lessons.files.troubleshooting.some(t=>t.question.includes('종이')&&/Scan|스캔/.test(t.answer)),'files explains paper documents via phone camera/scan');
   assert.ok(app.lessons.documents.steps[4].text.includes('주석'),'documents step 5 mentions preview annotations');
-  for(const k of ['teaching','files','documents']) assert.ok(['2026-10-25','2026-11-07','2026-11-17'].includes(app.lessons[k].checkedDate),k+' re-verified');
+  for(const k of ['teaching','files','documents']) assert.ok(['2026-10-25','2026-11-07','2026-11-17','2026-11-30','2026-12-08'].includes(app.lessons[k].checkedDate),k+' re-verified');
 });
 
 test('Missing ChatGPT and Codex features are taught inside the existing thirty lessons', () => {
@@ -556,7 +557,7 @@ test('Missing ChatGPT and Codex features are taught inside the existing thirty l
   assert.ok(browser&&/Annotate/.test(browser.text)&&/@Browser/.test(browser.prompt||''),'modify: built-in browser annotations');
   assert.doesNotMatch(L.run.steps[4].text,/브라우저 화면을 직접 볼 수는 없어요/,'run no longer claims Codex can never see the page');
   assert.ok(L.images.troubleshooting.some(t=>/Alt/.test(t.answer)),'images: appshots tip');
-  for(const k of ['privacy','followup','teaching','search','compare','plan','modify','run','images','projects']) assert.equal(L[k].checkedDate,'2026-11-17',k+' re-dated');
+  for(const k of ['privacy','followup','teaching','search','compare','plan','modify','run','images','projects']) assert.ok(['2026-11-17','2026-11-23','2026-11-30','2026-12-08'].includes(L[k].checkedDate),k+' re-dated');
   for(const k of ['publish','backup']) assert.notEqual(L[k].checkedDate,'2026-09-28',k+' is no longer back-dated by the extension file');
   app.route('#/help');
   for(const id of ['sites','plus-features']) assert.ok(app.html().includes('id="faq-'+id+'"'),'FAQ '+id);
@@ -575,6 +576,134 @@ test('Projects lesson explains locked chats with the official menu names', () =>
   app.route('#/help');
   assert.ok(app.html().includes('<dt>잠근 대화'),'glossary term');
   assert.ok(app.search('잠근 대화').includes('href="#/lesson/projects"'),'search finds the projects lesson');
+});
+test('Codex lessons cover plan mode, steering, side chat, review pane and skills; about page is linked', () => {
+  const app=setup();
+  const L=app.lessons;
+  const planStep=L.plan.steps.find(st=>/계획부터 제안/.test(st.title));
+  assert.ok(planStep&&planStep.text.includes('/plan')&&/아직 파일은 수정하지 마/.test(planStep.text),'plan: /plan mode keeps the do-not-edit instruction');
+  assert.ok(L.plan.steps.find(st=>/AGENTS\.md/.test(st.title)).text.includes('/init'),'plan: /init scaffold');
+  assert.ok(L.plan.troubleshooting.some(t=>t.answer.includes('$skill-creator')),'plan: skills');
+  assert.doesNotMatch(L.codex.steps[1].text,/작업하는 동안에는 답이 끝날 때까지 기다리고/,'codex: no longer says you must always wait');
+  for(const w of ['Steer','Queue','/side','Ctrl+Alt+S','Ctrl+Alt+U','/pet']) assert.ok(L.codex.troubleshooting.some(t=>t.answer.includes(w)),'codex mentions '+w);
+  assert.ok(L.changes.steps[1].text.includes('Ctrl+Shift+G')&&/Git 저장소/.test(L.changes.steps[1].text),'changes: review pane needs Git');
+  assert.ok(L.changes.troubleshooting.some(t=>t.answer.includes('/review')),'changes: /review');
+  assert.ok(L.backup.troubleshooting.some(t=>/Revert/.test(t.question)&&/백업 다운로드/.test(t.answer)),'backup: revert keeps data separate');
+  assert.ok(L.run.troubleshooting.some(t=>/미리보기/.test(t.answer)&&/더블클릭/.test(t.answer)),'run: html preview is a helper only');
+  for(const k of ['run','codex','plan','changes','backup']) assert.equal(L[k].checkedDate,'2026-11-23',k+' re-dated');
+  for(const k of ['run','codex','plan','changes','backup']) assert.equal(L[k].steps.length,new Set(L[k].steps.map(s=>s.title)).size,k+' step titles stay unique');
+  app.route('#/help');
+  for(const id of ['import-agent','codex-mobile']) assert.ok(app.html().includes('id="faq-'+id+'"'),'FAQ '+id);
+  for(const term of ['계획 모드 (/plan)','사이드 채팅','리뷰 창','스킬 (Skill)','원격 연결']) assert.ok(app.html().includes('<dt>'+term),'glossary '+term);
+  assert.ok(app.search('클로드').includes('href="#/help?faq=import-agent"'),'search finds the import FAQ');
+  assert.ok(app.search('모바일').includes('href="#/help?faq=codex-mobile"'),'search finds the mobile FAQ');
+  app.route('#/about');
+  const about=app.html();
+  for(const w of ['만든 사람','교무부장','지식샘터','limhs06082 [at] gmail.com','OpenAI의 공식 자료가 아니며']) assert.ok(about.includes(w),'about mentions '+w);
+  assert.doesNotMatch(about,/mailto:/,'no mailto link for scrapers');
+  assert.ok(app.search('만든 사람').includes('href="#/about"'),'search finds the about page');
+  const html=fs.readFileSync(path.join(__dirname,'2026-09-20-guide.html'),'utf8');
+  assert.ok(html.includes('href="#/about"'),'footer links to the about page');
+});
+test('Nov 30 updates: Sites hosting dates, dictation, Space and in-app file viewer', () => {
+  const app=setup();
+  const L=app.lessons;
+  app.route('#/help');
+  const help=app.html();
+  const faq=id=>{const at=help.indexOf('<details class="faq" id="faq-'+id+'">');assert.ok(at>=0,'FAQ '+id);return help.slice(at,help.indexOf('</details>',at));};
+  const sites=faq('sites');
+  for(const w of ['2027-01-31','2027-02-01','125크레딧','usage-and-cost']) assert.ok(sites.includes(w),'sites FAQ mentions '+w);
+  assert.doesNotMatch(sites,/2026-12-31까지 무료/,'old free-hosting date removed');
+  const screen=faq('screen-different');
+  assert.ok(screen.includes('New ChatGPT design')&&screen.includes('Space'),'screen FAQ explains new mobile design and Space');
+  for(const term of ['받아쓰기 (Dictate)','Space']) assert.ok(help.includes('<dt>'+term),'glossary '+term);
+  assert.ok(L.prompt.troubleshooting.some(t=>t.answer.includes('Dictate')&&t.answer.includes('Live Dictation')),'prompt: dictation');
+  assert.ok(L.teaching.steps.some(s=>s.text.includes('Space')),'teaching: flashcards may live in Space');
+  assert.ok(L.folders.troubleshooting.some(t=>t.answer.includes('CSV')&&t.answer.includes('ZIP')&&t.answer.includes('View source')),'folders: in-app file viewer');
+  for(const k of ['prompt','teaching','folders']) assert.ok(['2026-11-30','2026-12-08'].includes(L[k].checkedDate),k+' re-dated');
+  assert.ok(app.search('받아쓰기').includes('href="#/lesson/prompt"'),'search finds dictation');
+});
+test('Dec 8 updates: mobile tab bar and finding saved work in Space', () => {
+  const app=setup();
+  const L=app.lessons;
+  app.route('#/help');
+  const help=app.html();
+  const at=help.indexOf('<details class="faq" id="faq-screen-different">');
+  assert.ok(at>=0,'screen FAQ exists');
+  const screen=help.slice(at,help.indexOf('</details>',at));
+  for(const w of ['2026-12-02','탭 바','More(더보기)']) assert.ok(screen.includes(w),'screen FAQ mentions '+w);
+  const t=L.teaching.troubleshooting.find(x=>x.question.includes('Space'));
+  assert.ok(t,'teaching: Space troubleshooting');
+  for(const w of ['Your items','Shared with you','데스크톱 앱','개인정보']) assert.ok(t.answer.includes(w),'Space answer mentions '+w);
+  assert.ok(L.teaching.sources.some(s=>s.url.endsWith('/docs/space/getting-started')),'teaching cites Space getting-started');
+  assert.equal(L.teaching.checkedDate,'2026-12-08','teaching re-dated');
+  for(const k of ['prompt','folders']) assert.equal(L[k].checkedDate,'2026-11-30',k+' keeps its date');
+  const html=fs.readFileSync(path.join(__dirname,'2026-09-20-guide.html'),'utf8');
+  assert.ok(html.includes('최근 콘텐츠 검토 2026-12-08'),'footer review date');
+  assert.ok(app.search('더보기').includes('#/help?faq=screen-different'),'search finds the tab bar FAQ');
+});
+test('Dec 8 research update: image lesson sits after photo questions and teaches exact text, one-part edits and download', () => {
+  const app=setup();
+  const g=app.lessons.imagegen;
+  assert.ok(g,'imagegen lesson exists');
+  assert.equal(ORDER.chat[ORDER.chat.indexOf('images')+1],'imagegen');
+  assert.equal(g.steps.length,5);
+  const p=g.steps[1].prompt;
+  for(const line of ['"과학 탐구 발표회"','"3학년 모둠 발표"','"11월 20일 금요일 10시 · 강당"','로고','실제 아이 얼굴']) assert.ok(p.includes(line),'prompt has '+line);
+  assert.ok(/Comment/.test(g.steps[3].text)&&/그대로/.test(g.steps[3].prompt),'one-part edit says what stays');
+  for(const w of ['Resize','Download','Images']) assert.ok(g.steps[4].text.includes(w),'step 5 mentions '+w);
+  assert.ok(g.troubleshooting.some(t=>/@이름/.test(t.answer)&&/임시 채팅/.test(t.answer)),'saved reference images explained with limits');
+  assert.ok(g.sources.some(s=>s.url.includes('11084440'))&&g.sources.some(s=>s.url.endsWith('/docs/image-generation')),'official sources');
+  app.route('#/lesson/imagegen');
+  const html=app.html();
+  assert.match(html,/ChatGPT 채팅 6\/9 · 다음: 검색과 출처/);
+  assert.match(html,/<figure class="concept-figure portrait" id="concept-imagegen"><img src="\.\/2026-12-08-그림-예시포스터\.webp" width="800" height="1200" alt="[^"]{20,}" loading="lazy"/);
+  app.route('#/lesson/images');
+  assert.ok(app.html().includes('href="#/lesson/imagegen"'),'photo lesson leads to the image lesson');
+  assert.ok(app.search('포스터').includes('#/lesson/imagegen'),'search finds the image lesson');
+});
+test('Dec 8 research update: concept figures exist on disk, carry alt and caption, and never replace screen guides', () => {
+  const app=setup();
+  const V=app.win.GUIDE_VISUALS;
+  assert.ok(V&&Object.keys(V).length>=12,'visual map');
+  for(const [key,v] of Object.entries(V)){
+    assert.ok(key==='start'||app.lessons[key],key+' is a real lesson');
+    assert.ok(fs.existsSync(path.join(__dirname,v.image.replace('./',''))),v.image+' exists');
+    assert.ok(v.alt.length>=30&&v.caption.length>=20,key+' has alt and caption');
+    app.route(key==='start'?'#/start':'#/lesson/'+key);
+    const fig=app.html().match(/<figure class="concept-figure[^"]*" id="concept-[^"]+">[\s\S]*?<\/figure>/);
+    assert.ok(fig,key+' renders the figure');
+    assert.ok(fig[0].includes('class="concept-label">설명 그림'),key+' is labelled as an illustration, not a screenshot');
+  }
+  app.route('#/lesson/setup');
+  assert.doesNotMatch(app.html(),/concept-figure/,'lessons without a figure render none');
+});
+test('Dec 8 research update: temporary chat is not a privacy loophole; full access and effort FAQs; new glossary terms', () => {
+  const app=setup();
+  const t=app.lessons.privacy.troubleshooting.find(x=>x.question.includes('임시 채팅'));
+  assert.ok(t,'privacy covers temporary chat');
+  for(const w of ['아니에요','30일','개인정보']) assert.ok(t.answer.includes(w),'temporary answer mentions '+w);
+  assert.ok(app.lessons.privacy.sources.some(s=>s.url.includes('8914046')),'cites temporary chat help');
+  app.route('#/help');
+  const help=app.html();
+  for(const id of ['video-full-access','codex-effort','image-make']) assert.ok(help.includes('id="faq-'+id+'"'),'FAQ '+id);
+  assert.ok(/Ask for approval/.test(help)&&/Full access/.test(help));
+  for(const term of ['임시 채팅 (Temporary chat)','이미지 편집 (Comment·Resize)','에이전트']) assert.ok(help.includes('<dt>'+term),'glossary '+term);
+  assert.equal((help.match(/id="faq-video-full-access"/g)||[]).length,1,'no duplicate FAQ');
+  assert.ok(app.search('전체 권한').includes('#/help?faq=video-full-access'),'search finds the full access FAQ');
+  const all=JSON.stringify(app.lessons.imagegen)+JSON.stringify(app.win.GUIDE_EXTRA);
+  assert.doesNotMatch(all,/GPT-\d|gpt-image|o\d-|DALL/i,'no model names');
+});
+test('Pages workflow copies every script, stylesheet and figure the page loads', () => {
+  const app=setup();
+  const html=fs.readFileSync(path.join(__dirname,'2026-09-20-guide.html'),'utf8');
+  const wf=fs.readFileSync(path.join(__dirname,'.github/workflows/2026-09-20-pages.yml'),'utf8');
+  const copied=wf.split('\n').filter(l=>/^\s*cp /.test(l)).flatMap(l=>l.trim().split(/\s+/).slice(1,-1));
+  const covered=name=>copied.some(c=>new RegExp('^'+c.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*')+'$').test(name));
+  const needed=[...html.matchAll(/(?:src|href)="\.\/([^"#?]+\.(?:js|css))"/g)].map(m=>m[1]).concat(Object.values(app.win.GUIDE_VISUALS).map(v=>v.image.replace('./','')));
+  assert.ok(needed.length>20,'found the page assets');
+  for(const name of new Set(needed)) assert.ok(covered(name),name+' is copied to _site');
+  for(const name of new Set(needed.filter(n=>n.endsWith('.js')))) assert.ok(wf.includes('node --check '+name),name+' is syntax-checked before deploy');
 });
 (async () => {
   let failed=0;
