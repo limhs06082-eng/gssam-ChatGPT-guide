@@ -9,7 +9,7 @@ const KEY = 'gssam-guide-progress-v1';
 const files = ['2026-09-20-lessons.js', '2026-09-20-foundations.js', '2026-09-21-chat-practice.js', '2026-09-22-chat-completion.js', '2026-09-21-work-practice.js', '2026-09-22-work-completion.js', '2026-09-21-codex-practice.js', '2026-09-21-codex-basics.js', '2026-09-21-codex-maintenance.js', '2026-09-28-service-lessons.js', '2026-11-07-feature-additions.js', '2026-11-23-codex-additions.js', '2026-11-30-updates.js', '2026-12-08-updates.js', '2026-12-08-research-update.js', '2026-09-20-guide.js'];
 const sources = files.map(file => fs.readFileSync(path.join(__dirname, file), 'utf8'));
 // Single learning order: preparation lessons precede the practice that needs them. Home, map, sidebar and prev/next must all follow it.
-const ORDER = {start:['choose','setup','prompt','privacy'], chat:['chat','followup','files','clues','images','imagegen','search','projects','teaching'], work:['environment','brief','work','redirect','compare','documents','review','reuse'], codex:['workspace','folders','run','codex','plan','modify','changes','debug','backup','publish'], service:['savebackup','git','github','repository','gitpush','localdata','datatransfer','server','apilocal','database','dbdesign','crud','login','permissions','railway','envvars','postgres','operations']};
+const ORDER = {start:['choose','setup','prompt','privacy'], chat:['chat','followup','files','clues','images','imagegen','search','projects','teaching'], work:['environment','brief','work','redirect','compare','documents','review','reuse','dots'], codex:['workspace','folders','run','codex','plan','modify','changes','debug','backup','publish'], service:['savebackup','git','github','repository','gitpush','localdata','datatransfer','server','apilocal','database','dbdesign','crud','login','permissions','railway','envvars','postgres','operations']};
 const ALL = Object.values(ORDER).flat();
 const rowsOf = (html, group) => [...html.match(new RegExp('<section class="course-group" data-group="'+group+'">([\\s\\S]*?)<\\/section>'))[1].matchAll(/<(a|div)\b[^>]*class="course-row (published|planned)[^"]*"[^>]*>[\s\S]*?<\/\1>/g)].map(m=>m[0]);
 
@@ -82,7 +82,7 @@ test('Legacy progress through twenty-two lessons survive service extension upgra
     const app=setup(saved);
     const banner=app.html().match(/<section class="progress-banner"[\s\S]*?<\/section>/);
     assert.ok(banner,'Home shows the progress banner for returning learners');
-    assert.ok(banner[0].includes(saved.completed.length+'/49 완료'));
+    assert.ok(banner[0].includes(saved.completed.length+'/50 완료'));
     assert.ok(banner[0].includes('href="#/lesson/'+expected+'"'),'Banner recommends '+expected+' for '+JSON.stringify(saved));
     assert.deepEqual(app.saved(),saved);
     app.route('#/lesson/'+saved.last);
@@ -93,7 +93,7 @@ test('Existing basic-course progress persists and resumes in the optional extens
  const legacy=Object.values(ORDER).slice(0,4).flat();
  const app=setup({completed:legacy,last:'publish'});
  assert.deepEqual(app.saved().completed,legacy);
- assert.match(app.html(),/31\/49 완료/);
+ assert.match(app.html(),/32\/50 완료/);
  assert.ok(app.html().includes('href="#/lesson/savebackup"'));
  app.route('#/service');
  assert.match(app.html(),/선택 확장 18편/);
@@ -115,7 +115,7 @@ test('All four foundations render real content and consecutive previous/next lin
 });
 test('Learning map exposes exactly forty-nine usable lessons and no prepared topics', () => {
   const app=setup(undefined,'#/courses');
-  assert.equal((app.html().match(/class="course-row published[^"]*"/g)||[]).length,49);
+  assert.equal((app.html().match(/class="course-row published[^"]*"/g)||[]).length,50);
   assert.equal((app.html().match(/class="course-row planned"/g)||[]).length,0);
   for(const key of ['choose','setup','prompt','privacy','chat','followup','clues','files','images','imagegen','search','projects','teaching','work','environment','brief','compare','documents','redirect','review','reuse','codex','workspace','folders','plan','run','modify','debug','changes','backup','publish']) assert.ok(app.html().includes('href="#/lesson/'+key+'"'));
   const rows=rowsOf(app.html(),'chat');
@@ -128,12 +128,12 @@ test('New completion persists through restart, cancellation persists, old comple
   assert.equal(button.getAttribute('aria-pressed'),'true');
   assert.deepEqual(app.saved(),{completed:['chat','work','privacy','prompt','reuse'],last:'reuse'});
   app=setup(app.saved(),'#/lesson/reuse');
-  assert.match(app.html(),/전체 학습 5\/49 완료/);
+  assert.match(app.html(),/전체 학습 5\/50 완료/);
   assert.match(app.html(),/✓ 학습 완료 · 취소/);
   await app.complete();
   app=setup(app.saved());
   assert.deepEqual(app.saved().completed,['chat','work','privacy','prompt']);
-  assert.match(app.html(),/4\/49 완료/);
+  assert.match(app.html(),/4\/50 완료/);
 });
 test('Every new title and a text-only body fragment are searchable', () => {
   const app=setup();
@@ -148,7 +148,7 @@ test('Every new title and a text-only body fragment are searchable', () => {
 test('Cross-tab completion event updates visible lesson count and button', async () => {
   const app=setup({completed:['chat'],last:'chat'},'#/lesson/choose');
   app.storage({completed:['chat','choose'],last:'choose'});
-  assert.match(app.sidebar(),/전체 학습 2\/49 완료/);
+  assert.match(app.sidebar(),/전체 학습 2\/50 완료/);
   const button=await app.complete();
   assert.equal(button.getAttribute('aria-pressed'),'false');
   assert.deepEqual(app.saved().completed,['chat']);
@@ -156,7 +156,7 @@ test('Cross-tab completion event updates visible lesson count and button', async
 test('Unknown and duplicate legacy completion entries cannot inflate progress', () => {
   const app=setup({completed:['chat','chat','removed','privacy'],last:'removed'});
   app.route('#/lesson/setup');
-  assert.match(app.html(),/전체 학습 2\/49 완료/);
+  assert.match(app.html(),/전체 학습 2\/50 완료/);
   assert.deepEqual(app.saved(),{completed:['chat','privacy'],last:'setup'});
 });
 test('Unknown and prototype property routes render not-found without overwriting resume state', () => {
@@ -179,10 +179,10 @@ test('Practice lessons render with correct links from Chat through Work and the 
     assert.ok(nav.includes('href="'+(sequence[i+2] ? '#/lesson/'+sequence[i+2] : '#/lesson/savebackup')+'"'));
   });
 });
-test('Work learning map publishes all eight lessons', () => {
+test('Work learning map publishes all nine lessons', () => {
   const app=setup(undefined,'#/courses');
   const rows=rowsOf(app.html(),'work');
-  assert.equal(rows.length,8);
+  assert.equal(rows.length,9);
   rows.forEach((row,i)=> assert.ok(row.includes('href="#/lesson/'+ORDER.work[i]+'"'),'work row '+i+' is '+ORDER.work[i]));
 });
 test('Codex map includes preparation and practice in their correct positions', () => {
@@ -201,7 +201,7 @@ test('Home lists only the foundations and three path cards, not the thirty-lesso
   assert.ok(cards.includes('href="#/lesson/workspace"'),'codex card starts at the first codex lesson');
   assert.doesNotMatch(cards,/href="#\/lesson\/(work|codex)"/,'cards no longer jump into the middle of a path');
   assert.ok(cards.includes(app.lessons.environment.title));
-  assert.ok(cards.includes('8편') && cards.includes('10편'));
+  assert.ok(cards.includes('9편') && cards.includes('10편'));
 });
 test('Start page keeps the first-day route without repeating the thirty-lesson catalogue', () => {
   const app=setup(undefined,'#/start');
@@ -228,12 +228,12 @@ test('Home banner recommends the next unfinished lesson and handles first-time a
   assert.ok(banner.includes('href="#/lesson/followup"'),'recommends the lesson after the last completed one, not the last opened page');
   assert.ok(banner.includes('href="#/lesson/publish"'),'still offers the last opened lesson as a secondary link');
   app=setup({completed:ALL,last:'publish'});
-  assert.match(app.html(),/progress-banner[\s\S]*?49\/49 완료[\s\S]*?href="#\/courses"/);
+  assert.match(app.html(),/progress-banner[\s\S]*?50\/50 완료[\s\S]*?href="#\/courses"/);
   assert.doesNotMatch(app.html().match(/<section class="progress-banner"[\s\S]*?<\/section>/)[0],/href="#\/lesson\//,'nothing left to recommend');
 });
 test('Lesson meta shows the position within its path instead of a generic badge', () => {
   const app=setup();
-  for(const [key,label] of [['files','ChatGPT 채팅 3/9'],['work','ChatGPT Work 3/8'],['choose','공통 입문 1/4'],['publish','Codex 10/10'],['workspace','Codex 1/10']]) {
+  for(const [key,label] of [['files','ChatGPT 채팅 3/9'],['work','ChatGPT Work 3/9'],['choose','공통 입문 1/4'],['publish','Codex 10/10'],['workspace','Codex 1/10']]) {
     app.route('#/lesson/'+key);
     const meta=app.html().match(/<div class="lesson-meta">[\s\S]*?<\/div>/)[0];
     assert.ok(meta.includes(label),key+' meta shows '+label+' but was '+meta);
@@ -444,7 +444,7 @@ test('Route change closes an open search dialog', () => {
 test('Last core lesson celebrates finishing the basic course and labels the extension as optional', () => {
   const app=setup();
   app.route('#/lesson/publish');
-  assert.match(app.html(),/class="milestone"[\s\S]*?기본 과정 31편을 모두 마쳤어요/);
+  assert.match(app.html(),/class="milestone"[\s\S]*?기본 과정 32편을 모두 마쳤어요/);
   const nav=app.html().match(/<nav class="lesson-nav"[\s\S]*?<\/nav>/)[0];
   assert.match(nav,/<small>다음 · 선택 확장<\/small>/);
   app.route('#/lesson/backup');
@@ -467,11 +467,11 @@ test('Extension lessons carry an audience warning and the risky ones a caution b
 });
 test('Learning map and start page state the two course sizes in hours', () => {
   const app=setup(undefined,'#/courses');
-  assert.match(app.html(),/기본 과정 31편 약 \d+시간/);
+  assert.match(app.html(),/기본 과정 32편 약 \d+시간/);
   assert.match(app.html(),/선택 확장 18편 약 7시간/);
   app.route('#/start');
-  assert.match(app.html(),/기본 과정 31편/);
-  assert.doesNotMatch(app.html(),/입문 31편/);
+  assert.match(app.html(),/기본 과정 32편/);
+  assert.doesNotMatch(app.html(),/입문 32편/);
 });
 test('Extension glossary explains the shorthand its lessons use', () => {
   const app=setup(undefined,'#/help');
@@ -517,9 +517,9 @@ test('Lessons 13-18 are marked advanced in the lesson, sidebar and learning map'
 });
 test('Counts separate the basic course from the optional extension', () => {
   const app=setup({completed:['chat','savebackup','login'],last:'login'},'#/lesson/files');
-  assert.match(app.html(),/기본 1\/31 · 확장 2\/18/);
+  assert.match(app.html(),/기본 1\/32 · 확장 2\/18/);
   const html=fs.readFileSync(path.join(__dirname,'2026-09-20-guide.html'),'utf8');
-  assert.match(html,/기본 과정 31편 \+ 선택 확장 18편/);
+  assert.match(html,/기본 과정 32편 \+ 선택 확장 18편/);
   assert.doesNotMatch(html,/총 50편 공개/);
 });
 
@@ -661,6 +661,26 @@ test('Dec 8 research update: image lesson sits after photo questions and teaches
   app.route('#/lesson/images');
   assert.ok(app.html().includes('href="#/lesson/imagegen"'),'photo lesson leads to the image lesson');
   assert.ok(app.search('포스터').includes('#/lesson/imagegen'),'search finds the image lesson');
+});
+test('Dots lesson closes the Work path: ongoing responsibility, draft-only, schedule with time zone, three separate stops', () => {
+  const app=setup();
+  const d=app.lessons.dots;
+  assert.ok(d,'dots lesson exists');
+  assert.equal(ORDER.work[ORDER.work.length-1],'dots');
+  assert.equal(d.steps.length,5);
+  assert.ok(/채팅/.test(d.steps[0].text)&&/Work/.test(d.steps[0].text)&&/Codex/.test(d.steps[0].text),'compares with chat, Work and Codex');
+  assert.ok(/보내지 마/.test(d.steps[2].prompt)&&/허락이 아니에요/.test(d.steps[2].text),'drafts are not permission to send');
+  assert.ok(/한국 시간/.test(d.steps[3].prompt)&&/확인해 줘/.test(d.steps[3].prompt),'schedule names a time zone and asks for confirmation');
+  for(const w of ['Pause','Activity','Scheduled']) assert.ok(d.steps[4].text.includes(w),'step 5 explains '+w);
+  assert.ok(d.troubleshooting.some(t=>/18세/.test(t.answer)&&/Plus/.test(t.answer)),'availability explained');
+  assert.ok(d.troubleshooting.some(t=>/비밀번호/.test(t.answer)),'website sign-in never goes through chat');
+  assert.ok(d.sources.some(s=>s.url.endsWith('/docs/dots')),'official source');
+  assert.ok(app.win.GUIDE_VISUALS.dots,'dots has a figure');
+  assert.ok(app.win.GUIDE_EXTRA.faqs.some(f=>f.id==='dots-vs-codex'),'FAQ separates dots from Codex');
+  app.route('#/lesson/dots');
+  assert.match(app.html(),/ChatGPT Work 9\/9/);
+  app.route('#/lesson/reuse');
+  assert.match(app.html(),/다음: dot에게 맡기기/);
 });
 test('Dec 8 research update: concept figures exist on disk, carry alt and caption, and never replace screen guides', () => {
   const app=setup();

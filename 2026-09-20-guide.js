@@ -20,9 +20,9 @@ const icons = {
 };
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name] || icons.book}</svg>`;
 const lessons = window.GUIDE_LESSONS || {};
-const names = {choose:'도구 선택',setup:'시작 준비',prompt:'요청과 후속 질문',privacy:'자료와 개인정보',chat:'ChatGPT 채팅',files:'파일 질문',search:'검색과 출처',projects:'프로젝트 활용',work:'ChatGPT Work',environment:'작업 환경 구분',brief:'자료와 완료 조건',redirect:'작업 방향 변경',reuse:'다음 작업에 재사용',compare:'비교와 분석',documents:'문서와 발표자료',review:'원본 대조와 검토',codex:'Codex',plan:'만들기 전 기획',debug:'오류 재현과 해결',publish:'인터넷 공개',workspace:'작업 위치 확인',folders:'프로젝트 폴더',run:'실행과 화면 확인',modify:'기능 지키며 수정',changes:'변경 내용 확인',backup:'되돌리기와 백업',followup:'후속 요청',clues:'요청의 네 단서',images:'사진과 화면 질문',imagegen:'이미지 만들고 고치기',teaching:'교사 업무 적용'};
+const names = {choose:'도구 선택',setup:'시작 준비',prompt:'요청과 후속 질문',privacy:'자료와 개인정보',chat:'ChatGPT 채팅',files:'파일 질문',search:'검색과 출처',projects:'프로젝트 활용',work:'ChatGPT Work',environment:'작업 환경 구분',brief:'자료와 완료 조건',redirect:'작업 방향 변경',reuse:'다음 작업에 재사용',compare:'비교와 분석',documents:'문서와 발표자료',review:'원본 대조와 검토',codex:'Codex',plan:'만들기 전 기획',debug:'오류 재현과 해결',publish:'인터넷 공개',workspace:'작업 위치 확인',folders:'프로젝트 폴더',run:'실행과 화면 확인',modify:'기능 지키며 수정',changes:'변경 내용 확인',backup:'되돌리기와 백업',followup:'후속 요청',clues:'요청의 네 단서',images:'사진과 화면 질문',imagegen:'이미지 만들고 고치기',dots:'dot에게 맡기기',teaching:'교사 업무 적용'};
 /* 학습 순서는 이 한 곳에서만 정한다. 홈·학습 지도·사이드바·이전/다음이 모두 이 순서를 따르고, 준비편이 그 준비가 필요한 실습보다 앞에 온다. */
-const order = {start:['choose','setup','prompt','privacy'],chat:['chat','followup','files','clues','images','imagegen','search','projects','teaching'],work:['environment','brief','work','redirect','compare','documents','review','reuse'],codex:['workspace','folders','run','codex','plan','modify','changes','debug','backup','publish']};
+const order = {start:['choose','setup','prompt','privacy'],chat:['chat','followup','files','clues','images','imagegen','search','projects','teaching'],work:['environment','brief','work','redirect','compare','documents','review','reuse','dots'],codex:['workspace','folders','run','codex','plan','modify','changes','debug','backup','publish']};
 const groupNames = {start:'공통 입문',chat:'ChatGPT 채팅',work:'ChatGPT Work',codex:'Codex'};
 const foundationKeys = order.start;
 const pathKeys = ['chat','work','codex'];
@@ -96,7 +96,7 @@ const faqItems = [
  {id:'permissions',group:'Codex와 수업 운영 보드',question:'권한을 허용해 달라고 멈춰 있어요.',answer:'창에 적힌 대상 파일·폴더와 하려는 행동을 먼저 읽어 보세요.\n허용해도 되는 요청: 실습 폴더 안에서 파일을 만들거나 고치기, 내가 준 가상 자료 읽기, 결과 파일 만들기, 실습 폴더 안에서 앱 실행하기.\n멈추고 확인할 요청: 프로그램 설치, 실습 폴더 밖 파일 접근, 파일·폴더 삭제, 외부 사이트 연결·공유·발송, 로그인 정보 입력.\n판단이 어려우면 “무엇을 바꾸려는지, 기존 파일에 어떤 영향이 있는지 쉬운 말로 설명해 줘”라고 물은 뒤 정합니다. 실습은 비어 있는 실습 폴더에서 시작하고, 허용 범위를 무조건 넓히지 않아요.',tags:'권한 승인 permission 허용 거부 설치'},
  {id:'codex-install',group:'Codex와 수업 운영 보드',question:'Codex는 어디서 설치하나요?',answer:'이 가이드는 Windows 데스크톱 앱을 기준으로 합니다. 공식 시작 안내에서 설치 파일을 받아 설치하고, 사용하던 ChatGPT 계정으로 로그인한 뒤 제품 선택에서 Codex를 고릅니다. 화면별 순서는 Codex 1편 “작업 위치 확인”에 있어요. 설치가 막히면 공식 안내의 최신 조건(요금제·운영체제)을 확인하세요.',tags:'설치 다운로드 앱 데스크톱 시작 코덱스'},
  {id:'progress',group:'이 가이드 이용하기',question:'완료 표시와 이어보기는 어디에 저장되나요?',answer:'이 가이드를 여는 현재 브라우저에 저장됩니다. 회원가입이나 서버 전송은 없습니다. 다른 기기·브라우저에서는 이어지지 않으며, 브라우저 데이터를 지우면 초기화될 수 있습니다. 공통 입문 4편, 채팅 9편, Work 8편, Codex 10편, 총 31편에 완료 표시가 제공됩니다.',tags:'진도 기록 학습 완료 개인정보'},
- {id:'planned',group:'이 가이드 이용하기',question:'31편을 모두 볼 수 있나요?',answer:'공통 입문 4편, 채팅 9편, Work 8편, Codex 10편을 모두 볼 수 있습니다. 학습 지도에서 원하는 주제를 선택하세요. 실제 AI 기능은 계정과 사용 환경에 따라 다를 수 있습니다.',tags:'페이지 준비 개발 목차'}
+ {id:'planned',group:'이 가이드 이용하기',question:'32편을 모두 볼 수 있나요?',answer:'공통 입문 4편, 채팅 9편, Work 9편, Codex 10편을 모두 볼 수 있습니다. 학습 지도에서 원하는 주제를 선택하세요. 실제 AI 기능은 계정과 사용 환경에 따라 다를 수 있습니다.',tags:'페이지 준비 개발 목차'}
 ];
 const courses = [
  {key:'start',title:'공통 입문 · 처음 오셨나요?'},
