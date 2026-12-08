@@ -665,7 +665,9 @@ test('Dec 8 research update: image lesson sits after photo questions and teaches
 test('Dec 8 research update: concept figures exist on disk, carry alt and caption, and never replace screen guides', () => {
   const app=setup();
   const V=app.win.GUIDE_VISUALS;
-  assert.ok(V&&Object.keys(V).length>=12,'visual map');
+  assert.ok(V&&Object.keys(V).length>=31,'visual map');
+  for(const k of ['followup','images','search','compare','documents','redirect','modify','reuse','debug','changes','savebackup','git','github','server','localdata','dbdesign','crud','permissions','envvars']) assert.ok(V[k],k+' has a figure');
+  for(const k of Object.keys(app.win.GUIDE_SCREENS||{})) assert.ok(!V[k]||['environment','workspace'].includes(k),k+' already has a real screen tour');
   for(const [key,v] of Object.entries(V)){
     assert.ok(key==='start'||app.lessons[key],key+' is a real lesson');
     assert.ok(fs.existsSync(path.join(__dirname,v.image.replace('./',''))),v.image+' exists');
