@@ -6,7 +6,7 @@
 const L = window.GUIDE_LESSONS || {};
 const DATE = '2026-11-17';
 const src = {
-  use: {label: '공식 사용 안내 · 2026-11-17 확인', url: 'https://learn.chatgpt.com/docs/use-chatgpt'},
+  use: {label: '공식 사용 안내 · 2026-11-17 확인', url: 'https://learn.chatgpt.com/docs/get-started-with-chatgpt'},
   personalize: {label: '공식 맞춤 설정 안내 · 2026-11-17 확인', url: 'https://learn.chatgpt.com/docs/personalize'},
   memories: {label: '공식 메모리 안내 · 2026-11-17 확인', url: 'https://learn.chatgpt.com/docs/customization/memories'},
   search: {label: '공식 웹 검색 안내 · 2026-11-17 확인', url: 'https://learn.chatgpt.com/docs/web-search'},
@@ -23,7 +23,7 @@ const touch = (key, extraMinutes, fn) => { const l = L[key]; if (!l) return; fn(
 
 /* 입문 4편 · 공유 링크와 기록 설정 */
 touch('privacy', 4, l => {
-  l.steps.push({title: '공유와 기록 설정을 직접 확인해요', text: '대화 공유는 링크를 가진 사람이면 누구나 그 시점의 대화를 볼 수 있는 기능이에요. 프로필 메뉴의 설정에서 데이터 제어(Data controls)를 열고 Shared links를 누르면 지금까지 만든 공유 링크를 보고 지울 수 있습니다. 같은 데이터 제어 화면에는 내 대화를 모델 개선에 쓸지 정하는 설정도 있어요. 항목 이름은 계정에 따라 조금 다르니, 켜져 있는지 꺼져 있는지 직접 보고 학교 기준에 맞게 정하세요. 기록에 남기지 않고 한 번만 물어보는 임시 대화 기능도 화면에 보이면 확인해 둡니다. 설정을 바꿔도 학생 개인정보를 넣지 않는다는 원칙은 그대로예요.', links: [{label: '공식 사용 안내(공유 링크)', url: 'https://learn.chatgpt.com/docs/use-chatgpt'}]});
+  l.steps.push({title: '공유와 기록 설정을 직접 확인해요', text: '대화 공유는 링크를 가진 사람이면 누구나 그 시점의 대화를 볼 수 있는 기능이에요. 프로필 메뉴의 설정에서 데이터 제어(Data controls)를 열고 Shared links를 누르면 지금까지 만든 공유 링크를 보고 지울 수 있습니다. 같은 데이터 제어 화면에는 내 대화를 모델 개선에 쓸지 정하는 설정도 있어요. 항목 이름은 계정에 따라 조금 다르니, 켜져 있는지 꺼져 있는지 직접 보고 학교 기준에 맞게 정하세요. 기록에 남기지 않고 한 번만 물어보는 임시 대화 기능도 화면에 보이면 확인해 둡니다. 설정을 바꿔도 학생 개인정보를 넣지 않는다는 원칙은 그대로예요.', links: [{label: '공식 사용 안내(공유 링크)', url: 'https://learn.chatgpt.com/docs/get-started-with-chatgpt'}]});
   l.checks.push('데이터 제어에서 Shared links 목록을 열어 봤고, 모델 개선 설정의 현재 상태를 기록했어요.');
   l.troubleshooting.push({question: '공유 링크를 실수로 만들었어요.', answer: '설정 → 데이터 제어 → Shared links에서 해당 링크를 지우세요. 지운 뒤에는 그 주소로 대화를 볼 수 없습니다. 링크를 보낸 사람이 있다면 이미 본 내용은 되돌릴 수 없으니, 처음부터 가상 자료로만 대화하는 것이 가장 안전해요.'});
   addSource(l, src.use);
@@ -39,7 +39,7 @@ touch('followup', 5, l => {
 
 /* 채팅 7편(search) · 출처가 많은 조사는 Deep research */
 touch('search', 5, l => {
-  beforeLast(l, {title: '출처가 많은 조사는 Deep research로 맡겨 봐요', text: '여러 자료를 모아 보고서로 받고 싶을 때는 Work로 바꾼 뒤 입력창의 + 메뉴에서 Deep research를 고릅니다. 계정에 따라 메뉴가 없을 수 있어요. 보고서가 길어도 확인 방법은 같습니다. 출처 세 개 이상을 직접 열어 보고서의 문장과 맞춰 보고, 확인한 날짜를 기록하세요. 메뉴가 없으면 지금까지처럼 채팅에서 출처를 하나씩 확인하면 됩니다.', prompt: '초등 3학년 “자석의 성질” 수업에 쓸 수 있는 공공기관·과학관의 실험 자료를 조사해 줘. 각 자료의 기관명, 링크, 안전 주의점을 표로 정리하고, 확인하지 못한 내용은 따로 표시해 줘. 학생 개인정보는 필요 없어.', links: [{label: '공식 웹 검색 안내(Deep research)', url: 'https://learn.chatgpt.com/docs/web-search'}]});
+  beforeLast(l, {title: '출처가 많은 조사는 Deep research로 맡겨 봐요', text: '여러 자료를 모아 보고서로 받고 싶을 때는 입력창의 + 메뉴에서 Deep research를 고릅니다. 항목이 안 보이면 생각 수준을 Instant로 바꾼 뒤 +를 다시 열어 보세요. 계정에 따라 메뉴가 없을 수 있고, Deep research 보고서는 Instant에서도 요금제 사용량을 씁니다. 보고서가 길어도 확인 방법은 같습니다. 출처 세 개 이상을 직접 열어 보고서의 문장과 맞춰 보고, 확인한 날짜를 기록하세요. 메뉴가 없으면 지금까지처럼 채팅에서 출처를 하나씩 확인하면 됩니다.', prompt: '초등 3학년 “자석의 성질” 수업에 쓸 수 있는 공공기관·과학관의 실험 자료를 조사해 줘. 각 자료의 기관명, 링크, 안전 주의점을 표로 정리하고, 확인하지 못한 내용은 따로 표시해 줘. 학생 개인정보는 필요 없어.', links: [{label: '공식 웹 검색 안내(Deep research)', url: 'https://learn.chatgpt.com/docs/web-search'}]});
   l.checks.push('Deep research 보고서(또는 채팅 검색 결과)의 출처 세 개를 직접 열어 대조했어요.');
   l.tip = l.tip.replace(/ 여러 출처를 조사한 보고서가 필요해지면[^]*?같습니다\./, '');
   addSource(l, src.search);
